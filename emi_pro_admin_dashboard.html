@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMI PRO — Device Lock & Installment Management</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- QRCode.js Library for Android Provisioning QR Generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        pro: {
+                            black: '#09090B',
+                            card: '#131316',
+                            elevated: '#1B1B20',
+                            border: '#2A2A32',
+                            gold: '#D4AF37',
+                            goldBright: '#F5C518',
+                            goldDark: '#997A15',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090B;
+            color: #F3F4F6;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090B;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2A2A32;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #D4AF37;
+        }
+        .gold-gradient {
+            background: linear-gradient(135deg, #F5C518 0%, #D4AF37 55%, #997A15 100%);
+        }
+        .gold-text-gradient {
+            background: linear-gradient(135deg, #F5C518 0%, #D4AF37 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .card-glow:hover {
+            border-color: rgba(212, 175, 55, 0.45);
+            box-shadow: 0 6px 24px -6px rgba(212, 175, 55, 0.14);
+        }
+        #qrCanvasContainer img, #qrCanvasContainer canvas {
+            margin: 0 auto;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-pro-black text-gray-100 antialiased selection:bg-pro-gold selection:text-black">
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Top Navigation Header -->
+    <header class="sticky top-0 z-40 bg-pro-card/95 backdrop-blur-md border-b border-pro-border">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- EMI PRO Brand Logo -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl gold-gradient p-[1.5px] shadow-lg shadow-pro-gold/15 shrink-0">
+                    <div class="w-full h-full bg-pro-black rounded-[10px] flex items-center justify-center">
+                        <svg class="w-7 h-7 text-pro-goldBright" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M18 3L5 8.5V17.5C5 25.6 10.55 33.1 18 35C25.45 33.1 31 25.6 31 17.5V8.5L18 3Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+                            <path d="M13 17V14.5C13 11.7386 15.2386 9.5 18 9.5C20.7614 9.5 23 11.7386 23 14.5V17" stroke="#F5C518" stroke-width="2" stroke-linecap="round"/>
+                            <rect x="11.5" y="17" width="13" height="9.5" rx="2" fill="#F5C518"/>
+                            <circle cx="18" cy="21.75" r="1.4" fill="#09090B"/>
+                        </svg>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight gold-text-gradient">EMI PRO</h1>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-pro-gold/15 text-pro-goldBright border border-pro-gold/30 uppercase tracking-wider">MDM • KNOX • ZTE</span>
+                    </div>
+                    <p class="text-xs text-gray-400">Device Locker & Installment Control • වාරික සහ ෆෝන් ලොක් පද්ධතිය</p>
+                </div>
+            </div>
+
+            <!-- Navigation & New Loan Action -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+                <nav class="flex bg-pro-black p-1 rounded-xl border border-pro-border">
+                    <button onclick="switchTab('loans')" id="tab-loans" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-pro-gold text-black shadow">
+                        <i class="fa-solid fa-mobile-screen-button mr-1.5"></i>Loans & Devices
+                    </button>
+                    <button onclick="switchTab('blacklist')" id="tab-blacklist" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-gray-400 hover:text-white transition-all">
+                        <i class="fa-solid fa-user-shield mr-1.5"></i>NIC Blacklist
+                    </button>
+                    <button onclick="switchTab('settings')" id="tab-settings" class="px-3 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-gray-400 hover:text-white transition-all">
+                        <i class="fa-solid fa-gear mr-1.5"></i>APK & Settings
+                    </button>
+                </nav>
+
+                <button onclick="openNewLoanModal()" class="gold-gradient hover:brightness-110 text-black font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-pro-gold/20 transition-all flex items-center gap-2 active:scale-95">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>New EMI Phone</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- TOP SUMMARY METRICS BAR -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+            <div class="bg-pro-card border border-pro-border rounded-2xl p-4 card-glow transition-all">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Active Loans</span>
+                    <span class="w-8 h-8 rounded-lg bg-pro-gold/10 text-pro-gold flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-file-contract"></i>
+                    </span>
+                </div>
+                <div id="metricActiveLoans" class="text-xl sm:text-2xl font-extrabold text-white font-mono">0</div>
+                <div class="text-[11px] text-gray-500 mt-1">සක්‍රීය වාරික ගිණුම්</div>
+            </div>
+
+            <div class="bg-pro-card border border-pro-border rounded-2xl p-4 card-glow transition-all">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Arrears</span>
+                    <span class="w-8 h-8 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </span>
+                </div>
+                <div id="metricArrears" class="text-lg sm:text-xl font-extrabold text-red-400 font-mono">Rs. 0</div>
+                <div class="text-[11px] text-gray-500 mt-1">හිඟ වාරික මුදල</div>
+            </div>
+
+            <div class="bg-pro-card border border-pro-border rounded-2xl p-4 card-glow transition-all">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Penalty</span>
+                    <span class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </span>
+                </div>
+                <div id="metricPenalty" class="text-lg sm:text-xl font-extrabold text-amber-400 font-mono">Rs. 0</div>
+                <div class="text-[11px] text-gray-500 mt-1">ප්‍රමාද ගාස්තු</div>
+            </div>
+
+            <div class="bg-pro-card border border-pro-border rounded-2xl p-4 card-glow transition-all">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Installments</span>
+                    <span class="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </span>
+                </div>
+                <div id="metricInstallments" class="text-lg sm:text-xl font-extrabold text-blue-400 font-mono">Rs. 0</div>
+                <div class="text-[11px] text-gray-500 mt-1">මාසික වාරික එකතුව</div>
+            </div>
+
+            <div class="bg-pro-card border border-pro-border rounded-2xl p-4 card-glow transition-all">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Collected</span>
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                    </span>
+                </div>
+                <div id="metricCollected" class="text-lg sm:text-xl font-extrabold text-emerald-400 font-mono">Rs. 0</div>
+                <div class="text-[11px] text-gray-500 mt-1">ලැබී ඇති මුළු මුදල</div>
+            </div>
+
+            <div class="bg-pro-card border border-pro-border rounded-2xl p-4 card-glow transition-all">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-medium text-gray-400 uppercase tracking-wider">Locked Phones</span>
+                    <span class="w-8 h-8 rounded-lg bg-red-600/20 text-red-500 flex items-center justify-center text-sm">
+                        <i class="fa-solid fa-lock"></i>
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="metricLocked" class="text-xl sm:text-2xl font-extrabold text-white font-mono">0</span>
+                    <span id="lockedBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white uppercase">LOCKED</span>
+                </div>
+                <div class="text-[11px] text-gray-500 mt-1">ලොක් කර ඇති ෆෝන්</div>
+            </div>
+        </section>
+
+        <!-- VIEW 1: LOANS & DEVICES -->
+        <section id="view-loans" class="space-y-4">
+            <!-- Filter & Search Bar -->
+            <div class="bg-pro-card border border-pro-border rounded-2xl p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+                    <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-pro-gold text-black transition-all whitespace-nowrap">All Devices</button>
+                    <button onclick="setFilter('ACTIVE')" data-filter="ACTIVE" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-pro-elevated text-gray-300 hover:text-white transition-all whitespace-nowrap">Active</button>
+                    <button onclick="setFilter('OVERDUE')" data-filter="OVERDUE" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-pro-elevated text-gray-300 hover:text-white transition-all whitespace-nowrap">Overdue</button>
+                    <button onclick="setFilter('LOCKED')" data-filter="LOCKED" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-pro-elevated text-gray-300 hover:text-white transition-all whitespace-nowrap">Locked</button>
+                    <button onclick="setFilter('SIM_ALERT')" data-filter="SIM_ALERT" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-pro-elevated text-gray-300 hover:text-white transition-all whitespace-nowrap">SIM Changed</button>
+                    <button onclick="setFilter('RELEASED')" data-filter="RELEASED" class="filter-pill px-3.5 py-2 rounded-xl text-xs font-semibold bg-pro-elevated text-gray-300 hover:text-white transition-all whitespace-nowrap">Released</button>
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                    <select id="brandFilter" onchange="renderLoansTable()" class="bg-pro-black border border-pro-border rounded-xl px-3 py-2 text-xs text-gray-200 focus:outline-none focus:border-pro-gold">
+                        <option value="ALL">All Phone Brands</option>
+                        <option value="Samsung">Samsung</option>
+                        <option value="Tecno">Tecno</option>
+                        <option value="Itel">Itel</option>
+                        <option value="Redmi">Redmi / Xiaomi</option>
+                        <option value="ZTE">ZTE</option>
+                        <option value="Hotwav">Hotwav</option>
+                        <option value="Oscal">Oscal</option>
+                        <option value="KXD">KXD</option>
+                        <option value="Vivo">Vivo</option>
+                        <option value="Oppo">Oppo</option>
+                    </select>
+
+                    <div class="relative flex-1 sm:w-72">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-xs"></i>
+                        <input type="text" id="searchInput" oninput="renderLoansTable()" placeholder="Search Loan ID, Name, NIC, IMEI, Mobile..." class="w-full bg-pro-black border border-pro-border rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-gray-500 focus:outline-none focus:border-pro-gold">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loans Table -->
+            <div class="bg-pro-card border border-pro-border rounded-2xl overflow-hidden shadow-xl">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-pro-elevated/90 border-b border-pro-border text-[11px] font-bold text-pro-gold uppercase tracking-wider">
+                                <th class="py-3.5 px-4">Loan ID</th>
+                                <th class="py-3.5 px-4">Customer & NIC</th>
+                                <th class="py-3.5 px-4">Device & IMEI 1/2</th>
+                                <th class="py-3.5 px-4">Lock Mode</th>
+                                <th class="py-3.5 px-4">Status</th>
+                                <th class="py-3.5 px-4 text-right">Arrears / Penalty</th>
+                                <th class="py-3.5 px-4 text-right">Balance</th>
+                                <th class="py-3.5 px-4 text-right">Installment</th>
+                                <th class="py-3.5 px-4 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="loansTableBody" class="divide-y divide-pro-border/70 text-xs"></tbody>
+                    </table>
+                </div>
+
+                <!-- Table Totals Footer -->
+                <div class="bg-pro-elevated/50 border-t border-pro-border px-4 py-3 flex flex-wrap items-center justify-between gap-4 text-xs text-gray-400">
+                    <div>Showing <span id="visibleCount" class="font-bold text-white">0</span> records</div>
+                    <div class="flex flex-wrap items-center gap-4 sm:gap-6 font-mono">
+                        <div>Total Arrears: <span id="footerArrears" class="text-red-400 font-bold">Rs. 0.00</span></div>
+                        <div>Total Penalty: <span id="footerPenalty" class="text-amber-400 font-bold">Rs. 0.00</span></div>
+                        <div>Total Balance: <span id="footerBalance" class="text-pro-goldBright font-bold">Rs. 0.00</span></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: NIC BLACKLIST -->
+        <section id="view-blacklist" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-pro-card border border-pro-border rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center gap-2.5 border-b border-pro-border pb-3">
+                        <div class="w-9 h-9 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center">
+                            <i class="fa-solid fa-ban"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-bold text-white">Add Defaulter to NIC Blacklist</h2>
+                            <p class="text-xs text-gray-400">NIC Blacklist ලැයිස්තුවට ඇතුළත් කරන්න</p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="addBlacklistEntry(event)" class="space-y-3 text-xs">
+                        <div>
+                            <label class="block text-gray-400 mb-1">NIC Number *</label>
+                            <input type="text" id="blNic" required placeholder="e.g. 199124508912 or 946781234V" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white uppercase focus:outline-none focus:border-pro-gold">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Full Name *</label>
+                            <input type="text" id="blName" required placeholder="Customer Full Name" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-pro-gold">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Mobile Number</label>
+                            <input type="text" id="blPhone" placeholder="07X XXXXXXX" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-pro-gold">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Reason / Default History *</label>
+                            <textarea id="blReason" required rows="3" placeholder="e.g. Defaulted 3 installments; SIM switched..." class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-pro-gold"></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-red-600 hover:bg-red-500 text-white font-bold text-xs py-3 rounded-xl transition-all">
+                            <i class="fa-solid fa-shield-halved mr-1.5"></i>Flag NIC in Blacklist
+                        </button>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-2 bg-pro-card border border-pro-border rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-pro-border pb-3">
+                        <div>
+                            <h2 class="text-sm font-bold text-white">Flagged NIC Registry</h2>
+                            <p class="text-xs text-gray-400">Auto-warns staff when creating a new loan</p>
+                        </div>
+                        <span id="blacklistCountBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-red-500/15 text-red-400 border border-red-500/30">0 Flagged</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-pro-elevated text-gray-400 uppercase text-[11px]">
+                                    <th class="py-3 px-3">NIC Number</th>
+                                    <th class="py-3 px-3">Name & Mobile</th>
+                                    <th class="py-3 px-3">Reason</th>
+                                    <th class="py-3 px-3">Date Added</th>
+                                    <th class="py-3 px-3 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="blacklistTableBody" class="divide-y divide-pro-border"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: APK CONFIGURATION (URL + SHA-256), SHOP RULES & KNOX -->
+        <section id="view-settings" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- APK Download URL & SHA-256 Provisioning Card -->
+                <div class="bg-pro-card border border-pro-gold/40 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-pro-border pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl gold-gradient text-black flex items-center justify-center font-bold">
+                                <i class="fa-brands fa-android text-base"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-sm font-bold text-white">EMI PRO Locker APK & QR Checksum</h2>
+                                <p class="text-xs text-gray-400">Fixes "Can't set up device" using real APK URL & SHA-256</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="generateSampleSha256()" class="px-3 py-1.5 rounded-lg bg-pro-elevated hover:bg-pro-border text-[11px] font-semibold text-pro-goldBright border border-pro-gold/30 transition-all">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i>Generate Test SHA-256
+                        </button>
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <label class="block text-gray-300 font-semibold mb-1">EMI PRO Locker APK Download URL (HTTPS) *</label>
+                            <input type="url" id="setApkUrl" placeholder="https://github.com/your-org/emi-pro/releases/download/v1.0/emi-pro-locker.apk" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                            <p class="text-[11px] text-gray-500 mt-1">Must be a direct HTTPS link accessible by the phone during QR setup.</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-300 font-semibold mb-1">APK SHA-256 Checksum (64-char Hex or Base64URL) *</label>
+                            <input type="text" id="setApkSha256" oninput="updateSha256Preview()" placeholder="Paste 64-character SHA-256 hash from certutil / sha256sum" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                            <div class="mt-1.5 bg-pro-black/80 border border-pro-border rounded-xl p-2.5 text-[11px] text-gray-400 space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-gray-500">QR Checksum Format:</span>
+                                    <span id="sha256FormatBadge" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-400">UNSET</span>
+                                </div>
+                                <div class="font-mono text-[10px] text-emerald-400 break-all" id="sha256ConvertedPreview">No checksum configured yet.</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-gray-400 mb-1">Device Admin Receiver Component</label>
+                            <input type="text" id="setAdminComponent" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-gray-300 font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex items-center justify-between gap-3">
+                        <button type="button" onclick="resetDemoData()" class="px-4 py-2.5 rounded-xl border border-pro-border text-xs text-gray-400 hover:text-white transition-all">
+                            <i class="fa-solid fa-rotate-left mr-1.5"></i>Reset Demo Data
+                        </button>
+                        <button type="button" onclick="saveSettings()" class="gold-gradient text-black font-bold text-xs px-5 py-2.5 rounded-xl shadow-lg shadow-pro-gold/20 hover:brightness-110 transition-all">
+                            <i class="fa-solid fa-floppy-disk mr-1.5"></i>Save APK & QR Config
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Shop Rules & Samsung Knox / Zero-Touch Bridge -->
+                <div class="bg-pro-card border border-pro-border rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-pro-border pb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-pro-gold/15 text-pro-gold flex items-center justify-center">
+                                <i class="fa-solid fa-store"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-sm font-bold text-white">EMI PRO Shop & Knox / ZTE Bridge</h2>
+                                <p class="text-xs text-gray-400">Receipts, FRP email, penalties & BR cloud hooks</p>
+                            </div>
+                        </div>
+                        <span id="knoxStatusPill" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">MDM ACTIVE</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div>
+                            <label class="block text-gray-400 mb-1">Shop / Brand Name</label>
+                            <input type="text" id="setShopName" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Collection Hotline</label>
+                            <input type="text" id="setHotline" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-gray-400 mb-1">Shop Bank Details (Receipts & Reminders)</label>
+                            <textarea id="setBankDetails" rows="2" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Daily Late Penalty (Rs.)</label>
+                            <input type="number" id="setDailyPenalty" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Offline Auto-Lock (Days)</label>
+                            <input type="number" id="setOfflineDays" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Admin Release PIN</label>
+                            <input type="password" id="setAdminPin" maxlength="6" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Enterprise FRP Gmail</label>
+                            <input type="email" id="setFrpEmail" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Samsung Knox API Key (Optional)</label>
+                            <input type="text" id="setKnoxApiKey" placeholder="knox_live_..." class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Zero-Touch / KME ID (Optional)</label>
+                            <input type="text" id="setKmeProfile" placeholder="ZTE / KME Customer ID" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="pt-2 flex justify-end">
+                        <button type="button" onclick="saveSettings()" class="bg-pro-elevated hover:bg-pro-border text-pro-goldBright border border-pro-gold/40 font-bold text-xs px-5 py-2.5 rounded-xl transition-all">
+                            <i class="fa-solid fa-check mr-1.5"></i>Save Shop & Knox Settings
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: NEW EMI LOAN                                                 -->
+    <!-- ===================================================================== -->
+    <div id="newLoanModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="max-w-4xl mx-auto bg-pro-card border border-pro-border rounded-2xl shadow-2xl overflow-hidden my-6">
+            <div class="px-6 py-4 bg-pro-elevated border-b border-pro-border flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg gold-gradient text-black flex items-center justify-center font-bold">
+                        <i class="fa-solid fa-mobile-screen"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-base font-bold text-white">EMI PRO — Register New Installment Device</h3>
+                        <p class="text-xs text-gray-400">අලුත් වාරික ෆෝන් එකක් ඇතුළත් කර QR Code එක ලබාගන්න</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('newLoanModal')" class="text-gray-400 hover:text-white p-2">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="newLoanForm" onsubmit="createNewLoan(event)" class="p-6 space-y-6 text-xs">
+                <!-- Blacklist Live Alert -->
+                <div id="nicBlacklistAlert" class="hidden bg-red-950/80 border border-red-500 rounded-xl p-4 flex items-start gap-3">
+                    <i class="fa-solid fa-triangle-exclamation text-red-400 text-xl mt-0.5"></i>
+                    <div>
+                        <div class="font-extrabold text-red-300 uppercase">BLACKLISTED NIC ALERT!</div>
+                        <p id="nicBlacklistAlertText" class="text-red-200 mt-0.5"></p>
+                    </div>
+                </div>
+
+                <!-- 1. Customer & Guarantors -->
+                <div class="space-y-3">
+                    <h4 class="text-pro-gold font-bold uppercase tracking-wider text-[11px] border-b border-pro-border pb-1.5">1. Customer & Guarantors</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-gray-400 mb-1">NIC Number *</label>
+                            <input type="text" id="loanNic" oninput="checkNicBlacklistLive(this.value)" required placeholder="199812345678 / 981234567V" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white uppercase focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Customer Name *</label>
+                            <input type="text" id="loanName" required placeholder="Customer Full Name" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Mobile (WhatsApp) *</label>
+                            <input type="tel" id="loanPhone1" required placeholder="0771234567" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Secondary Mobile</label>
+                            <input type="tel" id="loanPhone2" placeholder="0711234567" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-gray-400 mb-1">Address *</label>
+                            <input type="text" id="loanAddress" required placeholder="Residential Address" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <div class="bg-pro-black/60 border border-pro-border rounded-xl p-3 space-y-2">
+                            <div class="text-[11px] font-semibold text-gray-300">Guarantor 1 (Required)</div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <input type="text" id="g1Name" required placeholder="Name" class="bg-pro-card border border-pro-border rounded-lg px-2.5 py-2 text-white focus:border-pro-gold focus:outline-none">
+                                <input type="text" id="g1Nic" required placeholder="NIC" class="bg-pro-card border border-pro-border rounded-lg px-2.5 py-2 text-white uppercase focus:border-pro-gold focus:outline-none">
+                                <input type="tel" id="g1Phone" required placeholder="Mobile" class="bg-pro-card border border-pro-border rounded-lg px-2.5 py-2 text-white focus:border-pro-gold focus:outline-none">
+                            </div>
+                        </div>
+                        <div class="bg-pro-black/60 border border-pro-border rounded-xl p-3 space-y-2">
+                            <div class="text-[11px] font-semibold text-gray-300">Guarantor 2 (Optional)</div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <input type="text" id="g2Name" placeholder="Name" class="bg-pro-card border border-pro-border rounded-lg px-2.5 py-2 text-white focus:border-pro-gold focus:outline-none">
+                                <input type="text" id="g2Nic" placeholder="NIC" class="bg-pro-card border border-pro-border rounded-lg px-2.5 py-2 text-white uppercase focus:border-pro-gold focus:outline-none">
+                                <input type="tel" id="g2Phone" placeholder="Mobile" class="bg-pro-card border border-pro-border rounded-lg px-2.5 py-2 text-white focus:border-pro-gold focus:outline-none">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Device Details -->
+                <div class="space-y-3">
+                    <h4 class="text-pro-gold font-bold uppercase tracking-wider text-[11px] border-b border-pro-border pb-1.5">2. Device & IMEI Details</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-gray-400 mb-1">Brand *</label>
+                            <select id="loanBrand" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                                <option value="Samsung">Samsung</option>
+                                <option value="Tecno">Tecno</option>
+                                <option value="Itel">Itel</option>
+                                <option value="Redmi">Redmi</option>
+                                <option value="ZTE">ZTE</option>
+                                <option value="Hotwav">Hotwav</option>
+                                <option value="Oscal">Oscal</option>
+                                <option value="KXD">KXD</option>
+                                <option value="Vivo">Vivo</option>
+                                <option value="Oppo">Oppo</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Model *</label>
+                            <input type="text" id="loanModel" required placeholder="e.g. Spark 20 / S24 / Galaxy A15" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Lock Mode *</label>
+                            <select id="loanEngine" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                                <option value="EMI_PRO_MDM">EMI PRO Device Owner + FRP</option>
+                                <option value="SAMSUNG_KNOX">Samsung Knox Guard</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">IMEI 1 *</label>
+                            <input type="text" id="loanImei1" required maxlength="15" placeholder="350708910000001" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">IMEI 2</label>
+                            <input type="text" id="loanImei2" maxlength="15" placeholder="350708910000002" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Registered SIM *</label>
+                            <input type="tel" id="loanSimNumber" required placeholder="0771234567" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Installment Plan -->
+                <div class="space-y-3">
+                    <h4 class="text-pro-gold font-bold uppercase tracking-wider text-[11px] border-b border-pro-border pb-1.5">3. Installment Plan</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                        <div>
+                            <label class="block text-gray-400 mb-1">Phone Price (Rs.) *</label>
+                            <input type="number" id="loanTotalPrice" oninput="recalcLoanPreview()" required value="55000" min="1000" class="w-full bg-pro-black border border-pro-border rounded-xl px-3 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Down Payment (Rs.) *</label>
+                            <input type="number" id="loanDownPayment" oninput="recalcLoanPreview()" required value="15000" min="0" class="w-full bg-pro-black border border-pro-border rounded-xl px-3 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Months *</label>
+                            <select id="loanMonths" onchange="recalcLoanPreview()" class="w-full bg-pro-black border border-pro-border rounded-xl px-3 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                                <option value="3">3 Months</option>
+                                <option value="4">4 Months</option>
+                                <option value="6" selected>6 Months</option>
+                                <option value="8">8 Months</option>
+                                <option value="10">10 Months</option>
+                                <option value="12">12 Months</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Service Charge (%)</label>
+                            <input type="number" id="loanInterest" oninput="recalcLoanPreview()" value="12" min="0" step="0.5" class="w-full bg-pro-black border border-pro-border rounded-xl px-3 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Start Date *</label>
+                            <input type="date" id="loanStartDate" required class="w-full bg-pro-black border border-pro-border rounded-xl px-3 py-2.5 text-white font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                    </div>
+
+                    <div class="bg-pro-black border border-pro-gold/40 rounded-xl p-4 grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <div class="text-[11px] text-gray-400">Principal</div>
+                            <div id="previewPrincipal" class="text-sm sm:text-base font-bold text-white font-mono mt-0.5">Rs. 40,000</div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-gray-400">Total Payable</div>
+                            <div id="previewTotalPayable" class="text-sm sm:text-base font-bold text-pro-goldBright font-mono mt-0.5">Rs. 44,800</div>
+                        </div>
+                        <div>
+                            <div class="text-[11px] text-gray-400">Monthly Installment</div>
+                            <div id="previewMonthly" class="text-sm sm:text-base font-extrabold text-emerald-400 font-mono mt-0.5">Rs. 7,467</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2 border-t border-pro-border">
+                    <button type="button" onclick="closeModal('newLoanModal')" class="px-4 py-2.5 rounded-xl border border-pro-border text-gray-300 hover:text-white font-semibold">Cancel</button>
+                    <button type="submit" class="gold-gradient text-black font-bold px-6 py-2.5 rounded-xl shadow-lg shadow-pro-gold/20 hover:brightness-110 transition-all">
+                        <i class="fa-solid fa-qrcode mr-1.5"></i>Create Loan & Generate QR
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: EMI PRO QR PROVISIONING MODAL                                -->
+    <!-- ===================================================================== -->
+    <div id="qrSetupModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="max-w-lg mx-auto bg-pro-card border border-pro-gold/40 rounded-2xl shadow-2xl overflow-hidden my-8">
+            <div class="px-6 py-4 bg-pro-elevated border-b border-pro-border flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-qrcode text-pro-goldBright text-lg"></i>
+                    <h3 class="text-sm font-bold text-white">EMI PRO — Device Provisioning QR</h3>
+                </div>
+                <button onclick="closeModal('qrSetupModal')" class="text-gray-400 hover:text-white p-1.5">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 text-center">
+                <div class="space-y-1">
+                    <span id="qrLoanIdBadge" class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-pro-gold/15 text-pro-goldBright border border-pro-gold/30">LN-0000</span>
+                    <h4 id="qrCustomerTitle" class="text-base font-bold text-white pt-1">Customer — Device</h4>
+                    <p id="qrImeiSubtitle" class="text-xs text-gray-400 font-mono">IMEI: 000000000000000</p>
+                </div>
+
+                <!-- QR Status Warning if APK URL / Checksum is not real yet -->
+                <div id="qrConfigWarning" class="hidden bg-amber-950/60 border border-amber-500/50 rounded-xl p-3 text-left text-[11px] text-amber-200">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-400 mr-1.5"></i>
+                    <span>Using placeholder APK URL/SHA-256. For real device provisioning without "Can't set up device", set your hosted APK URL and SHA-256 in <strong>APK & Settings</strong>.</span>
+                </div>
+
+                <!-- QR Canvas -->
+                <div class="bg-white p-4 rounded-2xl inline-block shadow-inner">
+                    <div id="qrCanvasContainer"></div>
+                </div>
+
+                <div class="bg-pro-black border border-pro-border rounded-xl p-3.5 text-left text-[11px] font-mono text-gray-400 space-y-1">
+                    <div class="text-pro-gold font-sans font-bold uppercase text-[10px]">Active QR Provisioning Binding:</div>
+                    <div class="truncate">URL: <span id="qrPreviewUrl" class="text-gray-200"></span></div>
+                    <div class="truncate">SHA-256: <span id="qrPreviewHash" class="text-emerald-400"></span></div>
+                </div>
+
+                <div class="flex items-center justify-center gap-3 flex-wrap">
+                    <button onclick="copyProvisioningPayload()" class="px-4 py-2.5 rounded-xl bg-pro-elevated hover:bg-pro-border text-xs font-semibold text-white transition-all">
+                        <i class="fa-regular fa-copy mr-1.5"></i>Copy QR JSON
+                    </button>
+                    <button onclick="closeModal('qrSetupModal')" class="gold-gradient text-black font-bold text-xs px-6 py-2.5 rounded-xl">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: PAYMENT & EMI PRO WHATSAPP RECEIPT                           -->
+    <!-- ===================================================================== -->
+    <div id="paymentModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="max-w-xl mx-auto bg-pro-card border border-pro-border rounded-2xl shadow-2xl overflow-hidden my-8">
+            <div class="px-6 py-4 bg-pro-elevated border-b border-pro-border flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-sm font-bold text-white">EMI PRO — Record Payment</h3>
+                        <p id="payModalSubtitle" class="text-xs text-gray-400">Loan ID • Customer</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('paymentModal')" class="text-gray-400 hover:text-white p-1.5">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5 text-xs">
+                <div class="grid grid-cols-3 gap-3 bg-pro-black border border-pro-border rounded-xl p-3.5 text-center">
+                    <div>
+                        <div class="text-gray-400 text-[11px]">Arrears + Penalty</div>
+                        <div id="payDueArrears" class="text-sm font-bold text-red-400 font-mono mt-0.5">Rs. 0</div>
+                    </div>
+                    <div>
+                        <div class="text-gray-400 text-[11px]">Monthly Installment</div>
+                        <div id="payDueInstallment" class="text-sm font-bold text-blue-400 font-mono mt-0.5">Rs. 0</div>
+                    </div>
+                    <div>
+                        <div class="text-gray-400 text-[11px]">Remaining Balance</div>
+                        <div id="payDueBalance" class="text-sm font-bold text-pro-goldBright font-mono mt-0.5">Rs. 0</div>
+                    </div>
+                </div>
+
+                <form id="paymentForm" onsubmit="submitPayment(event)" class="space-y-4">
+                    <input type="hidden" id="payLoanId">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-gray-400 mb-1">Amount Paid (Rs.) *</label>
+                            <input type="number" id="payAmount" required min="1" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-sm font-bold text-emerald-400 font-mono focus:border-pro-gold focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-gray-400 mb-1">Payment Method *</label>
+                            <select id="payMethod" class="w-full bg-pro-black border border-pro-border rounded-xl px-3.5 py-2.5 text-white focus:border-pro-gold focus:outline-none">
+                                <option value="Cash at Shop">Cash at Shop</option>
+                                <option value="Bank Transfer / Slip">Bank Transfer / Slip</option>
+                                <option value="Card Payment">Card Payment</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-pro-elevated/60 p-3 rounded-xl border border-pro-border">
+                        <input type="checkbox" id="payAutoUnlock" checked class="w-4 h-4 accent-pro-gold rounded">
+                        <label for="payAutoUnlock" class="text-gray-200 font-medium">Automatically <strong>Unlock Device</strong> after payment</label>
+                    </div>
+
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-xl shadow-lg shadow-emerald-600/20 transition-all">
+                        <i class="fa-solid fa-check-circle mr-1.5"></i>Confirm Payment & Generate Receipt
+                    </button>
+                </form>
+
+                <div id="receiptPreviewBox" class="hidden space-y-3 pt-2 border-t border-pro-border">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <span class="font-bold text-pro-gold uppercase tracking-wider text-[11px]">EMI PRO Digital Receipt</span>
+                        <div class="flex gap-2">
+                            <button onclick="copyReceiptText()" class="px-3 py-1.5 rounded-lg bg-pro-elevated hover:bg-pro-border text-gray-200 font-semibold">
+                                <i class="fa-regular fa-copy mr-1"></i>Copy
+                            </button>
+                            <button onclick="sendReceiptWhatsApp()" class="px-3 py-1.5 rounded-lg bg-[#25D366] hover:brightness-110 text-black font-bold">
+                                <i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp
+                            </button>
+                        </div>
+                    </div>
+                    <pre id="receiptTextContent" class="bg-pro-black border border-pro-border rounded-xl p-3.5 font-mono text-[11px] text-gray-300 whitespace-pre-wrap leading-relaxed"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 4: DEVICE TELEMETRY, SIM/GPS & RELEASE                          -->
+    <!-- ===================================================================== -->
+    <div id="deviceDetailsModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm overflow-y-auto p-4">
+        <div class="max-w-3xl mx-auto bg-pro-card border border-pro-border rounded-2xl shadow-2xl overflow-hidden my-6">
+            <div class="px-6 py-4 bg-pro-elevated border-b border-pro-border flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div id="detStatusIcon" class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h3 id="detTitle" class="text-base font-bold text-white">Customer Name</h3>
+                            <span id="detLoanId" class="px-2 py-0.5 rounded text-[11px] font-mono bg-pro-black text-pro-gold border border-pro-border">LN-1001</span>
+                        </div>
+                        <p id="detSubtitle" class="text-xs text-gray-400">Device • IMEI</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('deviceDetailsModal')" class="text-gray-400 hover:text-white p-2">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-6 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="bg-pro-black border border-pro-border rounded-xl p-3.5 space-y-1.5">
+                        <div class="flex items-center justify-between text-gray-400">
+                            <span class="font-semibold uppercase text-[10px]">SIM Slot Status</span>
+                            <i class="fa-solid fa-sim-card text-pro-gold"></i>
+                        </div>
+                        <div id="detSimStatus" class="font-bold text-emerald-400">ORIGINAL SIM</div>
+                        <div id="detSimNumbers" class="text-[11px] text-gray-400 font-mono">Reg: 0771234567</div>
+                    </div>
+
+                    <div class="bg-pro-black border border-pro-border rounded-xl p-3.5 space-y-1.5">
+                        <div class="flex items-center justify-between text-gray-400">
+                            <span class="font-semibold uppercase text-[10px]">GPS Location</span>
+                            <i class="fa-solid fa-location-dot text-red-400"></i>
+                        </div>
+                        <div id="detGpsCoords" class="font-mono font-bold text-white">6.9271° N, 79.8612° E</div>
+                        <a id="detGpsLink" href="#" target="_blank" class="inline-flex items-center gap-1 text-[11px] text-pro-goldBright hover:underline">
+                            <span>Open Google Maps</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+                        </a>
+                    </div>
+
+                    <div class="bg-pro-black border border-pro-border rounded-xl p-3.5 space-y-1.5">
+                        <div class="flex items-center justify-between text-gray-400">
+                            <span class="font-semibold uppercase text-[10px]">Heartbeat & Offline</span>
+                            <i class="fa-solid fa-wifi text-blue-400"></i>
+                        </div>
+                        <div id="detLastSync" class="font-bold text-white">Synced recently</div>
+                        <div class="text-[11px] text-gray-400">Offline limit: <span id="detOfflineLimit" class="text-white font-semibold">3 days</span></div>
+                    </div>
+                </div>
+
+                <div class="bg-pro-black border border-pro-border rounded-xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-bold text-pro-gold uppercase tracking-wider text-[11px]">Remote Lock Command & Screen Overlay</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="simulateSimChange()" class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 text-[11px] font-semibold">
+                                <i class="fa-solid fa-sim-card mr-1"></i>Simulate SIM Alert
+                            </button>
+                            <button id="detToggleLockBtn" onclick="toggleLockFromDetails()" class="px-3.5 py-1.5 rounded-lg bg-red-600 text-white font-bold text-[11px]">
+                                Lock Device Now
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-gray-400 mb-1">Lock Screen Message:</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="detLockMessage" class="flex-1 bg-pro-card border border-pro-border rounded-xl px-3 py-2 text-white focus:border-pro-gold focus:outline-none">
+                            <button onclick="saveCustomLockMessage()" class="px-4 py-2 rounded-xl bg-pro-elevated hover:bg-pro-border text-white font-semibold">Update</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-pro-black/60 border border-pro-border rounded-xl p-4 space-y-2">
+                        <div class="font-bold text-gray-300 uppercase text-[11px]">Customer & Guarantors</div>
+                        <div id="detCustomerInfo" class="space-y-1 text-gray-400"></div>
+                    </div>
+
+                    <div class="bg-pro-black/60 border border-pro-border rounded-xl p-4 space-y-2 max-h-48 overflow-y-auto">
+                        <div class="font-bold text-gray-300 uppercase text-[11px]">Payment Ledger</div>
+                        <div id="detPaymentHistory" class="space-y-1.5"></div>
+                    </div>
+                </div>
+
+                <div class="bg-red-950/25 border border-red-500/30 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="font-bold text-white flex items-center gap-1.5">
+                            <i class="fa-solid fa-unlock-keyhole text-pro-gold"></i>
+                            <span>Permanent EMI Release (Admin PIN Required)</span>
+                        </div>
+                        <p class="text-[11px] text-gray-400 mt-0.5">Releases settled phone from EMI PRO lock policy.</p>
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <input type="password" id="releaseAdminPinInput" maxlength="6" placeholder="Admin PIN" class="w-28 bg-pro-black border border-pro-border rounded-xl px-3 py-2 text-center font-mono text-white focus:border-pro-gold focus:outline-none">
+                        <button onclick="releaseDevicePermanently()" class="px-4 py-2 rounded-xl bg-pro-gold hover:brightness-110 text-black font-bold whitespace-nowrap">
+                            Release Phone
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // EMI PRO ADMIN DASHBOARD STATE & LOGIC
+        // =====================================================================
+
+        const STORAGE_KEYS = {
+            LOANS: 'emi_pro_loans_v1',
+            BLACKLIST: 'emi_pro_blacklist_v1',
+            SETTINGS: 'emi_pro_settings_v1'
+        };
+
+        const DEFAULT_SETTINGS = {
+            shopName: 'EMI PRO Mobile & Electronics',
+            hotline: '077 889 9000',
+            bankDetails: 'Commercial Bank - A/C: 8004512390 (EMI PRO) | Sampath Bank - A/C: 102458963214',
+            dailyPenalty: 250,
+            offlineDays: 3,
+            adminPin: '1234',
+            frpEmail: 'emipro.lock.lk@gmail.com',
+            apkUrl: 'https://github.com/s3-emipro/emi-pro-locker/releases/latest/download/emi-pro-locker.apk',
+            apkSha256: '',
+            adminComponent: 'lk.s3.emipro/.AdminReceiver',
+            knoxApiKey: '',
+            kmeProfile: ''
+        };
+
+        const DEFAULT_BLACKLIST = [
+            {
+                nic: '199124508912',
+                name: 'Nuwan Pradeep Kumara',
+                phone: '0754412398',
+                reason: 'Defaulted 3 installments; switched off registered SIM.',
+                dateAdded: '2026-10-14'
+            },
+            {
+                nic: '946781234V',
+                name: 'Dilshan Madushanka',
+                phone: '0789923411',
+                reason: 'Attempted unauthorized firmware flash on installment phone.',
+                dateAdded: '2026-11-02'
+            }
+        ];
+
+        const DEFAULT_LOANS = [
+            {
+                id: 'LN-1001',
+                customerName: 'Suranjith Kumara',
+                nic: '198407102560',
+                phone1: '0774025491',
+                phone2: '0718823411',
+                address: 'No. 142, Galle Road, Panadura',
+                guarantor1: { name: 'Chaminda Silva', nic: '821450987V', phone: '0772341122' },
+                guarantor2: { name: 'Nimali Perera', nic: '198856701234', phone: '0715567890' },
+                brand: 'Samsung',
+                model: 'Galaxy A15 5G (128GB)',
+                imei1: '354344073217669',
+                imei2: '354344073217677',
+                lockEngine: 'EMI_PRO_MDM',
+                status: 'UNLOCKED',
+                totalPrice: 68000,
+                downPayment: 20000,
+                principal: 48000,
+                interestRate: 10,
+                totalPayable: 52800,
+                months: 6,
+                installmentAmount: 8800,
+                paidAmount: 26400,
+                arrears: 0,
+                penalty: 0,
+                nextDueDate: '2026-12-15',
+                registeredSim: '0774025491',
+                currentSim: '0774025491',
+                simChanged: false,
+                gps: { lat: '6.7106', lng: '79.9074', area: 'Panadura' },
+                lastSync: '5 mins ago',
+                customLockMessage: 'EMI PRO Notice: Your installment is overdue. Please pay or call 077 889 9000.',
+                payments: [
+                    { date: '2026-10-15', amount: 8800, method: 'Cash at Shop', receiptNo: 'RCP-8801' },
+                    { date: '2026-11-15', amount: 17600, method: 'Bank Transfer / Slip', receiptNo: 'RCP-8942' }
+                ]
+            },
+            {
+                id: 'LN-1002',
+                customerName: 'Ravindu Dilshan',
+                nic: '200125701815',
+                phone1: '0768325184',
+                phone2: '',
+                address: '45/B, Kandy Road, Kiribathgoda',
+                guarantor1: { name: 'Sunil Jayawardena', nic: '751230456V', phone: '0779876543' },
+                guarantor2: { name: '', nic: '', phone: '' },
+                brand: 'Tecno',
+                model: 'Spark 20 Pro+ (256GB)',
+                imei1: '358109061404845',
+                imei2: '358109061404852',
+                lockEngine: 'EMI_PRO_MDM',
+                status: 'LOCKED',
+                totalPrice: 54000,
+                downPayment: 14000,
+                principal: 40000,
+                interestRate: 12,
+                totalPayable: 44800,
+                months: 6,
+                installmentAmount: 7467,
+                paidAmount: 14934,
+                arrears: 7467,
+                penalty: 1250,
+                nextDueDate: '2026-11-28',
+                registeredSim: '0768325184',
+                currentSim: '0759981120',
+                simChanged: true,
+                gps: { lat: '6.9794', lng: '79.9297', area: 'Kiribathgoda' },
+                lastSync: '22 mins ago',
+                customLockMessage: 'EMI PRO ALERT: SIM changed & installment overdue. Contact 077 889 9000.',
+                payments: [
+                    { date: '2026-09-28', amount: 7467, method: 'Cash at Shop', receiptNo: 'RCP-8710' },
+                    { date: '2026-10-28', amount: 7467, method: 'Cash at Shop', receiptNo: 'RCP-8855' }
+                ]
+            },
+            {
+                id: 'LN-1003',
+                customerName: 'Samantha Kumara',
+                nic: '198215804395',
+                phone1: '0712965995',
+                phone2: '0773322110',
+                address: 'No. 18, Negombo Road, Wattala',
+                guarantor1: { name: 'Mahesh Bandara', nic: '852340112V', phone: '0714433221' },
+                guarantor2: { name: '', nic: '', phone: '' },
+                brand: 'Itel',
+                model: 'S24 (128GB)',
+                imei1: '350708910005720',
+                imei2: '350708910005738',
+                lockEngine: 'EMI_PRO_MDM',
+                status: 'UNLOCKED',
+                totalPrice: 36000,
+                downPayment: 9000,
+                principal: 27000,
+                interestRate: 10,
+                totalPayable: 29700,
+                months: 4,
+                installmentAmount: 7425,
+                paidAmount: 14850,
+                arrears: 7425,
+                penalty: 500,
+                nextDueDate: '2026-12-01',
+                registeredSim: '0712965995',
+                currentSim: '0712965995',
+                simChanged: false,
+                gps: { lat: '6.9892', lng: '79.8917', area: 'Wattala' },
+                lastSync: '14 mins ago',
+                customLockMessage: 'EMI PRO Notice: Your installment is overdue. Please pay or call 077 889 9000.',
+                payments: [
+                    { date: '2026-10-01', amount: 7425, method: 'Cash at Shop', receiptNo: 'RCP-8744' },
+                    { date: '2026-11-01', amount: 7425, method: 'Cash at Shop', receiptNo: 'RCP-8899' }
+                ]
+            },
+            {
+                id: 'LN-1004',
+                customerName: 'Isuru Samangaya',
+                nic: '199723236995',
+                phone1: '0783827545',
+                phone2: '',
+                address: '78, Station Road, Nugegoda',
+                guarantor1: { name: 'Tharindu Lakmal', nic: '961120334V', phone: '0776655443' },
+                guarantor2: { name: '', nic: '', phone: '' },
+                brand: 'Redmi',
+                model: 'Redmi 13C (128GB)',
+                imei1: '354980562241270',
+                imei2: '354980562241288',
+                lockEngine: 'EMI_PRO_MDM',
+                status: 'RELEASED',
+                totalPrice: 42000,
+                downPayment: 12000,
+                principal: 30000,
+                interestRate: 10,
+                totalPayable: 33000,
+                months: 3,
+                installmentAmount: 11000,
+                paidAmount: 33000,
+                arrears: 0,
+                penalty: 0,
+                nextDueDate: 'COMPLETED',
+                registeredSim: '0783827545',
+                currentSim: '0783827545',
+                simChanged: false,
+                gps: { lat: '6.8649', lng: '79.8997', area: 'Nugegoda' },
+                lastSync: 'Released',
+                customLockMessage: '',
+                payments: [
+                    { date: '2026-09-10', amount: 11000, method: 'Cash at Shop', receiptNo: 'RCP-8650' },
+                    { date: '2026-10-10', amount: 11000, method: 'Cash at Shop', receiptNo: 'RCP-8790' },
+                    { date: '2026-11-10', amount: 11000, method: 'Bank Transfer / Slip', receiptNo: 'RCP-8920' }
+                ]
+            }
+        ];
+
+        let loans = [];
+        let blacklist = [];
+        let settings = {};
+        let currentFilter = 'ALL';
+        let activeDetailLoanId = null;
+        let currentQrPayloadString = '';
+        let latestGeneratedReceipt = '';
+        let latestReceiptPhone = '';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAppState();
+            document.getElementById('loanStartDate').valueAsDate = new Date();
+            recalcLoanPreview();
+            populateSettingsForm();
+            renderAll();
+        });
+
+        function loadAppState() {
+            try {
+                const rawLoans = localStorage.getItem(STORAGE_KEYS.LOANS);
+                const rawBlacklist = localStorage.getItem(STORAGE_KEYS.BLACKLIST);
+                const rawSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+
+                loans = rawLoans ? JSON.parse(rawLoans) : JSON.parse(JSON.stringify(DEFAULT_LOANS));
+                blacklist = rawBlacklist ? JSON.parse(rawBlacklist) : JSON.parse(JSON.stringify(DEFAULT_BLACKLIST));
+                settings = rawSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(rawSettings) } : { ...DEFAULT_SETTINGS };
+                saveAppState();
+            } catch (err) {
+                console.error('Failed to load EMI PRO state:', err);
+                loans = [...DEFAULT_LOANS];
+                blacklist = [...DEFAULT_BLACKLIST];
+                settings = { ...DEFAULT_SETTINGS };
+            }
+        }
+
+        function saveAppState() {
+            localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify(loans));
+            localStorage.setItem(STORAGE_KEYS.BLACKLIST, JSON.stringify(blacklist));
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+        }
+
+        function resetDemoData() {
+            localStorage.removeItem(STORAGE_KEYS.LOANS);
+            localStorage.removeItem(STORAGE_KEYS.BLACKLIST);
+            localStorage.removeItem(STORAGE_KEYS.SETTINGS);
+            loadAppState();
+            populateSettingsForm();
+            renderAll();
+            showToast('EMI PRO sample data reset.', 'info');
+        }
+
+        function renderAll() {
+            updateMetrics();
+            renderLoansTable();
+            renderBlacklistTable();
+        }
+
+        function formatLKR(amount) {
+            return 'Rs. ' + (Number(amount) || 0).toLocaleString('en-LK', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        }
+
+        function formatLKRDecimal(amount) {
+            return 'Rs. ' + (Number(amount) || 0).toLocaleString('en-LK', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-pro-card border-emerald-500 text-emerald-300',
+                error: 'bg-pro-card border-red-500 text-red-300',
+                warning: 'bg-pro-card border-amber-500 text-amber-300',
+                info: 'bg-pro-card border-pro-gold text-pro-goldBright'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-circle-xmark text-red-400',
+                warning: 'fa-triangle-exclamation text-amber-400',
+                info: 'fa-shield-halved text-pro-goldBright'
+            };
+            toast.className = `pointer-events-auto border-l-4 ${styles[type]} rounded-xl p-3.5 shadow-2xl flex items-center gap-3 text-xs font-medium transition-all`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base"></i><span class="flex-1 text-gray-100">${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 250);
+            }, 3400);
+        }
+
+        function switchTab(tabName) {
+            ['loans', 'blacklist', 'settings'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('bg-pro-gold', 'text-black', 'shadow');
+                btn.classList.add('text-gray-400');
+            });
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-pro-gold', 'text-black', 'shadow');
+            activeBtn.classList.remove('text-gray-400');
+        }
+
+        function setFilter(filterKey) {
+            currentFilter = filterKey;
+            document.querySelectorAll('.filter-pill').forEach(pill => {
+                if (pill.dataset.filter === filterKey) {
+                    pill.classList.remove('bg-pro-elevated', 'text-gray-300');
+                    pill.classList.add('bg-pro-gold', 'text-black');
+                } else {
+                    pill.classList.add('bg-pro-elevated', 'text-gray-300');
+                    pill.classList.remove('bg-pro-gold', 'text-black');
+                }
+            });
+            renderLoansTable();
+        }
+
+        function updateMetrics() {
+            const activeLoans = loans.filter(l => l.status !== 'RELEASED');
+            const totalArrears = loans.reduce((sum, l) => sum + (l.status !== 'RELEASED' ? l.arrears : 0), 0);
+            const totalPenalty = loans.reduce((sum, l) => sum + (l.status !== 'RELEASED' ? l.penalty : 0), 0);
+            const monthlyDue = activeLoans.reduce((sum, l) => sum + l.installmentAmount, 0);
+            const totalCollected = loans.reduce((sum, l) => sum + l.downPayment + l.paidAmount, 0);
+            const lockedCount = loans.filter(l => l.status === 'LOCKED').length;
+
+            document.getElementById('metricActiveLoans').textContent = activeLoans.length;
+            document.getElementById('metricArrears').textContent = formatLKR(totalArrears);
+            document.getElementById('metricPenalty').textContent = formatLKR(totalPenalty);
+            document.getElementById('metricInstallments').textContent = formatLKR(monthlyDue);
+            document.getElementById('metricCollected').textContent = formatLKR(totalCollected);
+            document.getElementById('metricLocked').textContent = lockedCount;
+
+            const badge = document.getElementById('lockedBadge');
+            if (lockedCount > 0) {
+                badge.textContent = `${lockedCount} LOCKED`;
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white uppercase';
+            } else {
+                badge.textContent = 'CLEAR';
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600/30 text-emerald-400 uppercase';
+            }
+        }
+
+        function renderLoansTable() {
+            const tbody = document.getElementById('loansTableBody');
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const brandFilter = document.getElementById('brandFilter').value;
+            const blacklistedNics = new Set(blacklist.map(b => b.nic.toUpperCase()));
+
+            const filtered = loans.filter(loan => {
+                if (currentFilter === 'ACTIVE' && loan.status === 'RELEASED') return false;
+                if (currentFilter === 'OVERDUE' && (loan.arrears <= 0 || loan.status === 'RELEASED')) return false;
+                if (currentFilter === 'LOCKED' && loan.status !== 'LOCKED') return false;
+                if (currentFilter === 'SIM_ALERT' && !loan.simChanged) return false;
+                if (currentFilter === 'RELEASED' && loan.status !== 'RELEASED') return false;
+
+                if (brandFilter !== 'ALL' && loan.brand.toLowerCase() !== brandFilter.toLowerCase()) return false;
+
+                if (query) {
+                    const haystack = `${loan.id} ${loan.customerName} ${loan.nic} ${loan.phone1} ${loan.imei1} ${loan.imei2} ${loan.brand} ${loan.model}`.toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+                return true;
+            });
+
+            let fArrears = 0, fPenalty = 0, fBalance = 0;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-12 text-center text-gray-500">No EMI PRO devices found for this filter.</td></tr>`;
+            } else {
+                tbody.innerHTML = filtered.map(loan => {
+                    const remainingBalance = Math.max(0, loan.totalPayable - loan.paidAmount);
+                    if (loan.status !== 'RELEASED') {
+                        fArrears += loan.arrears;
+                        fPenalty += loan.penalty;
+                        fBalance += remainingBalance;
+                    }
+
+                    const isBlacklisted = blacklistedNics.has(loan.nic.toUpperCase());
+
+                    const engineBadge = loan.lockEngine === 'SAMSUNG_KNOX'
+                        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30"><i class="fa-solid fa-microchip"></i> KNOX</span>`
+                        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-pro-gold/15 text-pro-gold border border-pro-gold/30"><i class="fa-solid fa-shield"></i> EMI PRO</span>`;
+
+                    let statusHtml = '';
+                    if (loan.status === 'LOCKED') {
+                        statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-500/20 text-red-400 border border-red-500/40"><i class="fa-solid fa-lock text-[10px]"></i> LOCKED</span>`;
+                    } else if (loan.status === 'RELEASED') {
+                        statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-gray-700/40 text-gray-300 border border-gray-600/40"><i class="fa-solid fa-circle-check text-[10px]"></i> RELEASED</span>`;
+                    } else {
+                        statusHtml = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><i class="fa-solid fa-lock-open text-[10px]"></i> UNLOCKED</span>`;
+                    }
+
+                    const lockToggleBtn = loan.status === 'RELEASED'
+                        ? `<button disabled class="px-2.5 py-1.5 rounded-lg bg-pro-elevated text-gray-600 cursor-not-allowed text-[11px] font-semibold"><i class="fa-solid fa-check"></i></button>`
+                        : loan.status === 'LOCKED'
+                            ? `<button onclick="toggleDeviceLock('${loan.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition-all"><i class="fa-solid fa-lock-open mr-1"></i>Unlock</button>`
+                            : `<button onclick="toggleDeviceLock('${loan.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-600/90 hover:bg-red-500 text-white text-[11px] font-bold transition-all"><i class="fa-solid fa-lock mr-1"></i>Lock</button>`;
+
+                    return `
+                        <tr class="hover:bg-pro-elevated/40 transition-colors">
+                            <td class="py-3.5 px-4 font-mono font-bold text-pro-goldBright whitespace-nowrap">
+                                ${loan.id}
+                                ${loan.simChanged ? `<div class="mt-1"><span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[9px] font-sans font-bold uppercase"><i class="fa-solid fa-sim-card mr-0.5"></i>SIM Alert</span></div>` : ''}
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <div class="font-bold text-white flex items-center gap-1.5">
+                                    <span>${loan.customerName}</span>
+                                    ${isBlacklisted ? `<span class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-extrabold uppercase">BLACKLIST</span>` : ''}
+                                </div>
+                                <div class="text-[11px] text-gray-400 font-mono mt-0.5">${loan.phone1} • ${loan.nic}</div>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <div class="font-semibold text-gray-200">${loan.brand} ${loan.model}</div>
+                                <div class="text-[11px] text-gray-500 font-mono mt-0.5">IMEI 1: ${loan.imei1}</div>
+                            </td>
+                            <td class="py-3.5 px-4 whitespace-nowrap">${engineBadge}</td>
+                            <td class="py-3.5 px-4 whitespace-nowrap">${statusHtml}</td>
+                            <td class="py-3.5 px-4 text-right font-mono whitespace-nowrap">
+                                <div class="${loan.arrears > 0 ? 'text-red-400 font-bold' : 'text-gray-400'}">${formatLKR(loan.arrears)}</div>
+                                <div class="text-[10px] ${loan.penalty > 0 ? 'text-amber-400' : 'text-gray-600'}">Pen: ${formatLKR(loan.penalty)}</div>
+                            </td>
+                            <td class="py-3.5 px-4 text-right font-mono font-bold text-white whitespace-nowrap">${formatLKR(remainingBalance)}</td>
+                            <td class="py-3.5 px-4 text-right font-mono whitespace-nowrap">
+                                <div class="font-bold text-pro-gold">${loan.status === 'RELEASED' ? 'SETTLED' : formatLKR(loan.installmentAmount)}</div>
+                                <div class="text-[10px] text-gray-400">Due: ${loan.nextDueDate}</div>
+                            </td>
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <div class="flex items-center justify-center gap-1.5">
+                                    ${lockToggleBtn}
+                                    <button onclick="openPaymentModal('${loan.id}')" ${loan.status === 'RELEASED' ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg ${loan.status === 'RELEASED' ? 'bg-pro-elevated text-gray-600 cursor-not-allowed' : 'bg-pro-gold text-black hover:brightness-110'} font-bold text-[11px] transition-all">Pay</button>
+                                    <button onclick="openQrModal('${loan.id}')" class="p-1.5 rounded-lg bg-pro-elevated hover:bg-pro-border text-gray-200 transition-all" title="EMI PRO Setup QR"><i class="fa-solid fa-qrcode"></i></button>
+                                    <button onclick="sendWhatsAppReminder('${loan.id}')" class="p-1.5 rounded-lg bg-[#25D366]/15 hover:bg-[#25D366]/30 text-[#25D366] transition-all" title="WhatsApp Reminder"><i class="fa-brands fa-whatsapp"></i></button>
+                                    <button onclick="openDetailsModal('${loan.id}')" class="p-1.5 rounded-lg bg-pro-elevated hover:bg-pro-border text-pro-goldBright transition-all" title="Telemetry & Release"><i class="fa-solid fa-sliders"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('visibleCount').textContent = filtered.length;
+            document.getElementById('footerArrears').textContent = formatLKRDecimal(fArrears);
+            document.getElementById('footerPenalty').textContent = formatLKRDecimal(fPenalty);
+            document.getElementById('footerBalance').textContent = formatLKRDecimal(fBalance);
+        }
+
+        function toggleDeviceLock(loanId) {
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan || loan.status === 'RELEASED') return;
+            loan.status = loan.status === 'LOCKED' ? 'UNLOCKED' : 'LOCKED';
+            saveAppState();
+            renderAll();
+            showToast(`EMI PRO: ${loan.brand} ${loan.model} (${loan.id}) ${loan.status}.`, loan.status === 'LOCKED' ? 'error' : 'success');
+        }
+
+        function sendWhatsAppReminder(loanId) {
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan) return;
+            const remaining = Math.max(0, loan.totalPayable - loan.paidAmount);
+            const dueNow = loan.arrears + loan.penalty + (loan.arrears === 0 ? loan.installmentAmount : 0);
+            const cleanPhone = loan.phone1.replace(/\D/g, '').replace(/^0/, '94');
+
+            const msg = `*EMI PRO — ${settings.shopName.toUpperCase()}*\n` +
+                `*PAYMENT REMINDER / වාරික මතක් කිරීම*\n\n` +
+                `Customer : *${loan.customerName}*\n` +
+                `Loan ID  : *${loan.id}*\n` +
+                `Device   : *${loan.brand} ${loan.model}*\n` +
+                `Due Date : *${loan.nextDueDate}*\n` +
+                `Due Now  : *${formatLKR(dueNow)}*\n` +
+                `Balance  : *${formatLKR(remaining)}*\n\n` +
+                `Bank Details:\n${settings.bankDetails}\n\n` +
+                `Hotline: ${settings.hotline}`;
+
+            window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // =====================================================================
+        // SHA-256 HEX <-> BASE64URL CONVERSION & QR PROVISIONING
+        // =====================================================================
+        function hexToBase64Url(hexStr) {
+            const cleaned = hexStr.trim().replace(/[^0-9a-fA-F]/g, '');
+            if (cleaned.length !== 64) return null;
+            const bytes = new Uint8Array(32);
+            for (let i = 0; i < 32; i++) {
+                bytes[i] = parseInt(cleaned.substr(i * 2, 2), 16);
+            }
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function resolveQrChecksumValue(rawInput) {
+            const val = (rawInput || '').trim();
+            if (!val) return 'PLACEHOLDER_SHA256_BASE64URL_REPLACE_WITH_REAL_APK_HASH';
+            const hexCleaned = val.replace(/[^0-9a-fA-F]/g, '');
+            if (hexCleaned.length === 64) {
+                return hexToBase64Url(hexCleaned) || val;
+            }
+            return val;
+        }
+
+        function updateSha256Preview() {
+            const raw = document.getElementById('setApkSha256').value.trim();
+            const badge = document.getElementById('sha256FormatBadge');
+            const preview = document.getElementById('sha256ConvertedPreview');
+
+            if (!raw) {
+                badge.textContent = 'UNSET';
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-400';
+                preview.textContent = 'No checksum set yet — click "Generate Test SHA-256" or paste real APK SHA-256.';
+                return;
+            }
+
+            const hexCleaned = raw.replace(/[^0-9a-fA-F]/g, '');
+            if (hexCleaned.length === 64) {
+                const b64url = hexToBase64Url(hexCleaned);
+                badge.textContent = 'HEX 64 → BASE64URL';
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-400';
+                preview.textContent = b64url;
+            } else {
+                badge.textContent = 'CUSTOM / BASE64';
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-400';
+                preview.textContent = raw;
+            }
+        }
+
+        function generateSampleSha256() {
+            // Generates a valid 64-char hex SHA-256 test value for immediate QR testing
+            const chars = '0123456789abcdef';
+            let hex = '';
+            for (let i = 0; i < 64; i++) {
+                hex += chars[Math.floor(Math.random() * chars.length)];
+            }
+            document.getElementById('setApkSha256').value = hex;
+            updateSha256Preview();
+            showToast('Generated sample 64-char SHA-256 test hash (replace with real APK hash for live devices).', 'info');
+        }
+
+        function openNewLoanModal() {
+            document.getElementById('newLoanForm').reset();
+            document.getElementById('loanStartDate').valueAsDate = new Date();
+            document.getElementById('nicBlacklistAlert').classList.add('hidden');
+            recalcLoanPreview();
+            document.getElementById('newLoanModal').classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function checkNicBlacklistLive(nicValue) {
+            const cleanNic = nicValue.trim().toUpperCase();
+            const alertBox = document.getElementById('nicBlacklistAlert');
+            const alertText = document.getElementById('nicBlacklistAlertText');
+            if (!cleanNic) {
+                alertBox.classList.add('hidden');
+                return;
+            }
+            const match = blacklist.find(b => b.nic.toUpperCase() === cleanNic);
+            if (match) {
+                alertText.textContent = `NIC ${match.nic} (${match.name}) flagged on ${match.dateAdded}: ${match.reason}`;
+                alertBox.classList.remove('hidden');
+            } else {
+                alertBox.classList.add('hidden');
+            }
+        }
+
+        function recalcLoanPreview() {
+            const total = parseFloat(document.getElementById('loanTotalPrice').value) || 0;
+            const down = parseFloat(document.getElementById('loanDownPayment').value) || 0;
+            const months = parseInt(document.getElementById('loanMonths').value) || 1;
+            const interestPct = parseFloat(document.getElementById('loanInterest').value) || 0;
+
+            const principal = Math.max(0, total - down);
+            const totalPayable = Math.round(principal + (principal * (interestPct / 100)));
+            const monthly = Math.round(totalPayable / months);
+
+            document.getElementById('previewPrincipal').textContent = formatLKR(principal);
+            document.getElementById('previewTotalPayable').textContent = formatLKR(totalPayable);
+            document.getElementById('previewMonthly').textContent = formatLKR(monthly);
+        }
+
+        function createNewLoan(e) {
+            e.preventDefault();
+            const total = parseFloat(document.getElementById('loanTotalPrice').value) || 0;
+            const down = parseFloat(document.getElementById('loanDownPayment').value) || 0;
+            const months = parseInt(document.getElementById('loanMonths').value) || 1;
+            const interestPct = parseFloat(document.getElementById('loanInterest').value) || 0;
+
+            const principal = Math.max(0, total - down);
+            const totalPayable = Math.round(principal + (principal * (interestPct / 100)));
+            const monthly = Math.round(totalPayable / months);
+
+            const startDate = new Date(document.getElementById('loanStartDate').value);
+            startDate.setMonth(startDate.getMonth() + 1);
+            const nextDue = startDate.toISOString().split('T')[0];
+
+            const newLoanId = `LN-${1001 + loans.length}`;
+            const regSim = document.getElementById('loanSimNumber').value.trim();
+
+            const newLoan = {
+                id: newLoanId,
+                customerName: document.getElementById('loanName').value.trim(),
+                nic: document.getElementById('loanNic').value.trim().toUpperCase(),
+                phone1: document.getElementById('loanPhone1').value.trim(),
+                phone2: document.getElementById('loanPhone2').value.trim(),
+                address: document.getElementById('loanAddress').value.trim(),
+                guarantor1: {
+                    name: document.getElementById('g1Name').value.trim(),
+                    nic: document.getElementById('g1Nic').value.trim().toUpperCase(),
+                    phone: document.getElementById('g1Phone').value.trim()
+                },
+                guarantor2: {
+                    name: document.getElementById('g2Name').value.trim(),
+                    nic: document.getElementById('g2Nic').value.trim().toUpperCase(),
+                    phone: document.getElementById('g2Phone').value.trim()
+                },
+                brand: document.getElementById('loanBrand').value,
+                model: document.getElementById('loanModel').value.trim(),
+                imei1: document.getElementById('loanImei1').value.trim(),
+                imei2: document.getElementById('loanImei2').value.trim(),
+                lockEngine: document.getElementById('loanEngine').value,
+                status: 'UNLOCKED',
+                totalPrice: total,
+                downPayment: down,
+                principal,
+                interestRate: interestPct,
+                totalPayable,
+                months,
+                installmentAmount: monthly,
+                paidAmount: 0,
+                arrears: 0,
+                penalty: 0,
+                nextDueDate: nextDue,
+                registeredSim: regSim,
+                currentSim: regSim,
+                simChanged: false,
+                gps: { lat: '6.9271', lng: '79.8612', area: 'Colombo' },
+                lastSync: 'Just now',
+                customLockMessage: `EMI PRO Notice: Your installment is overdue. Call ${settings.hotline}.`,
+                payments: []
+            };
+
+            loans.unshift(newLoan);
+            saveAppState();
+            renderAll();
+            closeModal('newLoanModal');
+            showToast(`EMI PRO Loan ${newLoanId} created!`, 'success');
+            openQrModal(newLoanId);
+        }
+
+        function openQrModal(loanId) {
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan) return;
+
+            document.getElementById('qrLoanIdBadge').textContent = loan.id;
+            document.getElementById('qrCustomerTitle').textContent = `${loan.customerName} — ${loan.brand} ${loan.model}`;
+            document.getElementById('qrImeiSubtitle').textContent = `IMEI 1: ${loan.imei1}`;
+
+            const checksumVal = resolveQrChecksumValue(settings.apkSha256);
+            const isPlaceholder = !settings.apkSha256 || settings.apkUrl.includes('your-org');
+            document.getElementById('qrConfigWarning').classList.toggle('hidden', !isPlaceholder);
+
+            document.getElementById('qrPreviewUrl').textContent = settings.apkUrl;
+            document.getElementById('qrPreviewHash').textContent = checksumVal;
+
+            const payload = {
+                "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": settings.adminComponent,
+                "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": settings.apkUrl,
+                "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_CHECKSUM": checksumVal,
+                "android.app.extra.PROVISIONING_SKIP_ENCRYPTION": true,
+                "android.app.extra.PROVISIONING_ADMIN_EXTRAS_BUNDLE": {
+                    "brand": "EMI PRO",
+                    "loan": loan.id,
+                    "imei": loan.imei1,
+                    "frp": settings.frpEmail,
+                    "hotline": settings.hotline
+                }
+            };
+
+            currentQrPayloadString = JSON.stringify(payload);
+            const container = document.getElementById('qrCanvasContainer');
+            container.innerHTML = '';
+
+            try {
+                new QRCode(container, {
+                    text: currentQrPayloadString,
+                    width: 224,
+                    height: 224,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.L
+                });
+            } catch (err) {
+                console.error('QR overflow fallback:', err);
+                const compact = JSON.stringify({
+                    comp: settings.adminComponent,
+                    url: settings.apkUrl,
+                    sha256: checksumVal,
+                    loan: loan.id
+                });
+                new QRCode(container, {
+                    text: compact,
+                    width: 224,
+                    height: 224,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.L
+                });
+            }
+
+            document.getElementById('qrSetupModal').classList.remove('hidden');
+        }
+
+        function copyProvisioningPayload() {
+            const ta = document.createElement('textarea');
+            ta.value = currentQrPayloadString;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('EMI PRO QR JSON copied!', 'info');
+        }
+
+        // =====================================================================
+        // PAYMENT & DIGITAL RECEIPT
+        // =====================================================================
+        function openPaymentModal(loanId) {
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan) return;
+            const remaining = Math.max(0, loan.totalPayable - loan.paidAmount);
+            const suggested = loan.arrears > 0 ? (loan.arrears + loan.penalty) : Math.min(remaining, loan.installmentAmount);
+
+            document.getElementById('payLoanId').value = loan.id;
+            document.getElementById('payModalSubtitle').textContent = `${loan.id} • ${loan.customerName}`;
+            document.getElementById('payDueArrears').textContent = formatLKR(loan.arrears + loan.penalty);
+            document.getElementById('payDueInstallment').textContent = formatLKR(loan.installmentAmount);
+            document.getElementById('payDueBalance').textContent = formatLKR(remaining);
+            document.getElementById('payAmount').value = suggested;
+            document.getElementById('receiptPreviewBox').classList.add('hidden');
+            document.getElementById('paymentModal').classList.remove('hidden');
+        }
+
+        function submitPayment(e) {
+            e.preventDefault();
+            const loanId = document.getElementById('payLoanId').value;
+            const amount = parseFloat(document.getElementById('payAmount').value) || 0;
+            const method = document.getElementById('payMethod').value;
+            const autoUnlock = document.getElementById('payAutoUnlock').checked;
+
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan || amount <= 0) return;
+
+            let rem = amount;
+            if (loan.penalty > 0) {
+                const pPaid = Math.min(loan.penalty, rem);
+                loan.penalty -= pPaid;
+                rem -= pPaid;
+            }
+            if (loan.arrears > 0 && rem > 0) {
+                const aPaid = Math.min(loan.arrears, rem);
+                loan.arrears -= aPaid;
+                rem -= aPaid;
+            }
+            loan.paidAmount += amount;
+
+            if (loan.arrears === 0 && loan.nextDueDate !== 'COMPLETED') {
+                const d = new Date(loan.nextDueDate);
+                if (!isNaN(d.getTime())) {
+                    d.setMonth(d.getMonth() + 1);
+                    loan.nextDueDate = d.toISOString().split('T')[0];
+                }
+            }
+
+            if (autoUnlock && loan.status === 'LOCKED') {
+                loan.status = 'UNLOCKED';
+            }
+
+            const today = new Date().toISOString().split('T')[0];
+            const receiptNo = 'RCP-' + Math.floor(1000 + Math.random() * 9000);
+            loan.payments.unshift({ date: today, amount, method, receiptNo });
+
+            const newBalance = Math.max(0, loan.totalPayable - loan.paidAmount);
+            latestReceiptPhone = loan.phone1;
+            latestGeneratedReceipt =
+                `==============================\n` +
+                `          EMI PRO\n` +
+                `  ${settings.shopName.toUpperCase()}\n` +
+                `       OFFICIAL RECEIPT\n` +
+                `==============================\n` +
+                `Receipt No : ${receiptNo}\n` +
+                `Date       : ${today}\n` +
+                `Loan ID    : ${loan.id}\n` +
+                `Customer   : ${loan.customerName}\n` +
+                `Device     : ${loan.brand} ${loan.model}\n` +
+                `Paid       : ${formatLKRDecimal(amount)}\n` +
+                `Method     : ${method}\n` +
+                `Balance    : ${formatLKRDecimal(newBalance)}\n` +
+                `Next Due   : ${newBalance === 0 ? 'SETTLED' : loan.nextDueDate}\n` +
+                `Device Stat: ${loan.status}\n` +
+                `==============================\n` +
+                `Hotline: ${settings.hotline}`;
+
+            document.getElementById('receiptTextContent').textContent = latestGeneratedReceipt;
+            document.getElementById('receiptPreviewBox').classList.remove('hidden');
+
+            saveAppState();
+            renderAll();
+            showToast(`EMI PRO payment ${formatLKR(amount)} saved (${receiptNo}).`, 'success');
+        }
+
+        function copyReceiptText() {
+            const ta = document.createElement('textarea');
+            ta.value = latestGeneratedReceipt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Receipt copied!', 'info');
+        }
+
+        function sendReceiptWhatsApp() {
+            if (!latestGeneratedReceipt || !latestReceiptPhone) return;
+            const cleanPhone = latestReceiptPhone.replace(/\D/g, '').replace(/^0/, '94');
+            window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(latestGeneratedReceipt)}`, '_blank');
+        }
+
+        // =====================================================================
+        // DEVICE DETAILS, SIM/GPS & RELEASE
+        // =====================================================================
+        function openDetailsModal(loanId) {
+            const loan = loans.find(l => l.id === loanId);
+            if (!loan) return;
+            activeDetailLoanId = loan.id;
+
+            document.getElementById('detTitle').textContent = loan.customerName;
+            document.getElementById('detLoanId').textContent = loan.id;
+            document.getElementById('detSubtitle').textContent = `${loan.brand} ${loan.model} • IMEI 1: ${loan.imei1}`;
+
+            const iconBox = document.getElementById('detStatusIcon');
+            const toggleBtn = document.getElementById('detToggleLockBtn');
+            if (loan.status === 'LOCKED') {
+                iconBox.className = 'w-10 h-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center text-lg';
+                iconBox.innerHTML = '<i class="fa-solid fa-lock"></i>';
+                toggleBtn.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px]';
+                toggleBtn.innerHTML = '<i class="fa-solid fa-lock-open mr-1"></i>Unlock Device';
+                toggleBtn.disabled = false;
+            } else if (loan.status === 'RELEASED') {
+                iconBox.className = 'w-10 h-10 rounded-xl bg-gray-700/30 text-gray-400 flex items-center justify-center text-lg';
+                iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+                toggleBtn.className = 'px-3.5 py-1.5 rounded-lg bg-gray-700 text-gray-400 font-bold text-[11px] cursor-not-allowed';
+                toggleBtn.textContent = 'Released';
+                toggleBtn.disabled = true;
+            } else {
+                iconBox.className = 'w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg';
+                iconBox.innerHTML = '<i class="fa-solid fa-shield-halved"></i>';
+                toggleBtn.className = 'px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-[11px]';
+                toggleBtn.innerHTML = '<i class="fa-solid fa-lock mr-1"></i>Lock Device Now';
+                toggleBtn.disabled = false;
+            }
+
+            const simStatusEl = document.getElementById('detSimStatus');
+            const simNumsEl = document.getElementById('detSimNumbers');
+            if (loan.simChanged) {
+                simStatusEl.className = 'font-bold text-amber-400';
+                simStatusEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i>SIM CHANGED';
+                simNumsEl.innerHTML = `Reg: ${loan.registeredSim}<br><span class="text-amber-300 font-bold">New: ${loan.currentSim}</span>`;
+            } else {
+                simStatusEl.className = 'font-bold text-emerald-400';
+                simStatusEl.textContent = 'ORIGINAL SIM';
+                simNumsEl.textContent = `Reg: ${loan.registeredSim}`;
+            }
+
+            document.getElementById('detGpsCoords').textContent = `${loan.gps.lat}° N, ${loan.gps.lng}° E (${loan.gps.area})`;
+            document.getElementById('detGpsLink').href = `https://www.google.com/maps?q=${loan.gps.lat},${loan.gps.lng}`;
+            document.getElementById('detLastSync').textContent = `Synced ${loan.lastSync}`;
+            document.getElementById('detOfflineLimit').textContent = `${settings.offlineDays} days`;
+            document.getElementById('detLockMessage').value = loan.customLockMessage || '';
+
+            document.getElementById('detCustomerInfo').innerHTML = `
+                <div><span class="text-gray-500">NIC:</span> <span class="text-white font-mono">${loan.nic}</span></div>
+                <div><span class="text-gray-500">Mobile:</span> <span class="text-white font-mono">${loan.phone1} ${loan.phone2 ? '/ ' + loan.phone2 : ''}</span></div>
+                <div><span class="text-gray-500">Address:</span> <span class="text-gray-200">${loan.address}</span></div>
+                <div class="pt-1 border-t border-pro-border/60"><span class="text-pro-gold">Guarantor 1:</span> ${loan.guarantor1.name} (${loan.guarantor1.phone})</div>
+                ${loan.guarantor2 && loan.guarantor2.name ? `<div><span class="text-pro-gold">Guarantor 2:</span> ${loan.guarantor2.name} (${loan.guarantor2.phone})</div>` : ''}
+            `;
+
+            const histEl = document.getElementById('detPaymentHistory');
+            if (!loan.payments || loan.payments.length === 0) {
+                histEl.innerHTML = `<div class="text-gray-500 italic">Down Payment: ${formatLKR(loan.downPayment)}</div>`;
+            } else {
+                histEl.innerHTML = loan.payments.map(p => `
+                    <div class="flex items-center justify-between bg-pro-card px-2.5 py-1.5 rounded-lg border border-pro-border/60">
+                        <div>
+                            <div class="font-mono text-white font-semibold">${formatLKR(p.amount)}</div>
+                            <div class="text-[10px] text-gray-500">${p.date} • ${p.method}</div>
+                        </div>
+                        <span class="text-[10px] font-mono text-pro-gold">${p.receiptNo}</span>
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('releaseAdminPinInput').value = '';
+            document.getElementById('deviceDetailsModal').classList.remove('hidden');
+        }
+
+        function toggleLockFromDetails() {
+            if (!activeDetailLoanId) return;
+            toggleDeviceLock(activeDetailLoanId);
+            openDetailsModal(activeDetailLoanId);
+        }
+
+        function simulateSimChange() {
+            const loan = loans.find(l => l.id === activeDetailLoanId);
+            if (!loan) return;
+            loan.simChanged = true;
+            loan.currentSim = '075' + Math.floor(1000000 + Math.random() * 8999999);
+            loan.status = 'LOCKED';
+            saveAppState();
+            renderAll();
+            openDetailsModal(activeDetailLoanId);
+            showToast(`SIM change detected (${loan.currentSim}) — device locked!`, 'warning');
+        }
+
+        function saveCustomLockMessage() {
+            const loan = loans.find(l => l.id === activeDetailLoanId);
+            if (!loan) return;
+            loan.customLockMessage = document.getElementById('detLockMessage').value.trim();
+            saveAppState();
+            showToast('EMI PRO lock message updated.', 'success');
+        }
+
+        function releaseDevicePermanently() {
+            const loan = loans.find(l => l.id === activeDetailLoanId);
+            if (!loan) return;
+            const pin = document.getElementById('releaseAdminPinInput').value.trim();
+            if (pin !== settings.adminPin) {
+                showToast('Incorrect Admin PIN!', 'error');
+                return;
+            }
+            loan.status = 'RELEASED';
+            loan.arrears = 0;
+            loan.penalty = 0;
+            loan.nextDueDate = 'COMPLETED';
+            loan.lastSync = 'Released';
+            saveAppState();
+            renderAll();
+            openDetailsModal(activeDetailLoanId);
+            showToast(`${loan.brand} ${loan.model} permanently released!`, 'success');
+        }
+
+        // =====================================================================
+        // BLACKLIST & SETTINGS
+        // =====================================================================
+        function renderBlacklistTable() {
+            const tbody = document.getElementById('blacklistTableBody');
+            document.getElementById('blacklistCountBadge').textContent = `${blacklist.length} Flagged`;
+
+            if (blacklist.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-500">No blacklisted NICs.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = blacklist.map((item, idx) => `
+                <tr class="hover:bg-pro-elevated/40">
+                    <td class="py-3 px-3 font-mono font-bold text-red-400">${item.nic}</td>
+                    <td class="py-3 px-3">
+                        <div class="font-semibold text-white">${item.name}</div>
+                        <div class="text-[11px] text-gray-400 font-mono">${item.phone || 'N/A'}</div>
+                    </td>
+                    <td class="py-3 px-3 text-gray-300 max-w-xs">${item.reason}</td>
+                    <td class="py-3 px-3 font-mono text-gray-400">${item.dateAdded}</td>
+                    <td class="py-3 px-3 text-right">
+                        <button onclick="removeBlacklistEntry(${idx})" class="px-2.5 py-1 rounded-lg bg-pro-elevated hover:bg-red-600/20 text-gray-300 hover:text-red-400 transition-all">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function addBlacklistEntry(e) {
+            e.preventDefault();
+            const nic = document.getElementById('blNic').value.trim().toUpperCase();
+            const name = document.getElementById('blName').value.trim();
+            const phone = document.getElementById('blPhone').value.trim();
+            const reason = document.getElementById('blReason').value.trim();
+
+            if (blacklist.some(b => b.nic.toUpperCase() === nic)) {
+                showToast('NIC already in blacklist.', 'warning');
+                return;
+            }
+            blacklist.unshift({ nic, name, phone, reason, dateAdded: new Date().toISOString().split('T')[0] });
+            saveAppState();
+            renderAll();
+            e.target.reset();
+            showToast(`NIC ${nic} added to blacklist.`, 'error');
+        }
+
+        function removeBlacklistEntry(idx) {
+            const removed = blacklist.splice(idx, 1);
+            saveAppState();
+            renderAll();
+            showToast(`Removed ${removed[0].nic} from blacklist.`, 'info');
+        }
+
+        function populateSettingsForm() {
+            document.getElementById('setApkUrl').value = settings.apkUrl;
+            document.getElementById('setApkSha256').value = settings.apkSha256;
+            document.getElementById('setAdminComponent').value = settings.adminComponent;
+            document.getElementById('setShopName').value = settings.shopName;
+            document.getElementById('setHotline').value = settings.hotline;
+            document.getElementById('setBankDetails').value = settings.bankDetails;
+            document.getElementById('setDailyPenalty').value = settings.dailyPenalty;
+            document.getElementById('setOfflineDays').value = settings.offlineDays;
+            document.getElementById('setAdminPin').value = settings.adminPin;
+            document.getElementById('setFrpEmail').value = settings.frpEmail;
+            document.getElementById('setKnoxApiKey').value = settings.knoxApiKey;
+            document.getElementById('setKmeProfile').value = settings.kmeProfile;
+
+            updateSha256Preview();
+            updateKnoxPill();
+        }
+
+        function saveSettings() {
+            settings.apkUrl = document.getElementById('setApkUrl').value.trim() || DEFAULT_SETTINGS.apkUrl;
+            settings.apkSha256 = document.getElementById('setApkSha256').value.trim();
+            settings.adminComponent = document.getElementById('setAdminComponent').value.trim() || DEFAULT_SETTINGS.adminComponent;
+            settings.shopName = document.getElementById('setShopName').value.trim() || DEFAULT_SETTINGS.shopName;
+            settings.hotline = document.getElementById('setHotline').value.trim() || DEFAULT_SETTINGS.hotline;
+            settings.bankDetails = document.getElementById('setBankDetails').value.trim();
+            settings.dailyPenalty = parseFloat(document.getElementById('setDailyPenalty').value) || 250;
+            settings.offlineDays = parseInt(document.getElementById('setOfflineDays').value) || 3;
+            settings.adminPin = document.getElementById('setAdminPin').value.trim() || '1234';
+            settings.frpEmail = document.getElementById('setFrpEmail').value.trim() || DEFAULT_SETTINGS.frpEmail;
+            settings.knoxApiKey = document.getElementById('setKnoxApiKey').value.trim();
+            settings.kmeProfile = document.getElementById('setKmeProfile').value.trim();
+
+            saveAppState();
+            updateSha256Preview();
+            updateKnoxPill();
+            showToast('EMI PRO settings, APK URL & SHA-256 saved!', 'success');
+        }
+
+        function updateKnoxPill() {
+            const pill = document.getElementById('knoxStatusPill');
+            if (settings.knoxApiKey && settings.knoxApiKey.length > 5) {
+                pill.textContent = 'KNOX CONNECTED';
+                pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+            } else {
+                pill.textContent = 'MDM ACTIVE';
+                pill.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30';
+            }
+        }
+    </script>
+</body>
+</html>
