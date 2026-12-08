@@ -9,8 +9,4 @@ class EmiDeviceAdminReceiver : DeviceAdminReceiver() {
         super.onEnabled(context, intent)
         SyncForegroundService.startService(context)
     }
-
-    override fun onBootCanceled(context: Context, intent: Intent) {
-        super.onBootCanceled(context, intent)
-    }
 }
