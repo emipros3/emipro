@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "264228197659",
+    "firebase_url": "https://emi-pro-c71ea-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "emi-pro-c71ea",
+    "storage_bucket": "emi-pro-c71ea.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:264228197659:android:3d08b659e2cb065702efbe",
+        "android_client_info": {
+          "package_name": "lk.s3.emipro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATzFzaeMLEtdFHN_5mD1FMgZ7W7PcksE4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
