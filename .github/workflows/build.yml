@@ -1,80 +1,35 @@
-<!-- Network & Live GPS Permissions -->
-<uses-permission android:name="android.permission.INTERNET" />
-<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-<uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
-<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-<uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-<uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-<uses-permission android:name="android.permission.WAKE_LOCK" />
+name: Build EMI PRO Android APK
 
-<!-- Kiosk Lock Overlay & Emergency Shop Call -->
-<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-<uses-permission android:name="android.permission.CALL_PHONE" />
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
 
-<application
-    android:allowBackup="false"
-    android:icon="@mipmap/ic_launcher"
-    android:label="EMI PRO"
-    android:roundIcon="@mipmap/ic_launcher_round"
-    android:supportsRtl="true"
-    android:theme="@style/Theme.AppCompat.NoActionBar"
-    tools:targetApi="34">
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-    <!-- Customer EMI Balance & Installment Status Screen -->
-    <activity
-        android:name=".MainActivity"
-        android:exported="true"
-        android:launchMode="singleTask">
-        <intent-filter>
-            <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent-filter>
-    </activity>
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-    <!-- Kiosk Lock Screen (Shown when Locked or Offline > 48 Hours) -->
-    <activity
-        android:name=".LockScreenActivity"
-        android:exported="false"
-        android:launchMode="singleTask"
-        android:excludeFromRecents="true"
-        android:showWhenLocked="true"
-        android:turnScreenOn="true"
-        android:lockTaskMode="require_mode" />
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
-    <!-- Device Owner / Device Admin Receiver (Anti-Reset, Anti-USB, Hidden FRP) -->
-    <receiver
-        android:name=".AdminReceiver"
-        android:description="@string/device_admin_description"
-        android:exported="true"
-        android:permission="android.permission.BIND_DEVICE_ADMIN">
-        <meta-data
-            android:name="android.app.device_admin"
-            android:resource="@xml/device_admin_policies" />
-        <intent-filter>
-            <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
-            <action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" />
-        </intent-filter>
-    </receiver>
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-    <!-- Boot & Network State Receiver (48h Offline Watchdog & Auto-Unlock Trigger) -->
-    <receiver
-        android:name=".WatchdogReceiver"
-        android:enabled="true"
-        android:exported="true">
-        <intent-filter>
-            <action android:name="android.intent.action.BOOT_COMPLETED" />
-            <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
-            <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
-        </intent-filter>
-    </receiver>
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
 
-    <!-- Background Foreground Service for Live GPS & 48-Hour Offline Check -->
-    <service
-        android:name=".GuardWatchdogService"
-        android:enabled="true"
-        android:exported="false"
-        android:foregroundServiceType="location" />
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug
 
-</application>
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: emi-pro-client-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
