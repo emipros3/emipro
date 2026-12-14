@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMI PRO | Enterprise Mobile EMI & Security Suite</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Leaflet CSS for Live GPS Tracking -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        obsidian: '#09090B',
+                        charcoal: '#121215',
+                        onyx: '#18181D',
+                        gold: {
+                            300: '#FDE047',
+                            400: '#FACC15',
+                            500: '#D4AF37',
+                            600: '#B48E26',
+                            700: '#856514',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090B;
+            color: #F4F4F5;
+            overflow-x: hidden;
+        }
+        /* Custom Luxury Gold Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #09090B; }
+        ::-webkit-scrollbar-thumb { background: #3F3F46; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #D4AF37; }
+
+        .gold-gradient {
+            background: linear-gradient(135deg, #FACC15 0%, #D4AF37 50%, #9A7B1C 100%);
+        }
+        .gold-border {
+            border: 1px solid rgba(212, 175, 55, 0.25);
+        }
+        .gold-glow {
+            box-shadow: 0 0 25px rgba(212, 175, 55, 0.15);
+        }
+        .glass-card {
+            background: rgba(24, 24, 29, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+        }
+        /* Dark Mode Leaflet Map Filter */
+        .leaflet-layer, .leaflet-control-zoom-in, .leaflet-control-zoom-out, .leaflet-control-attribution {
+            filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-gold-500 selection:text-black">
+
+    <!-- ===================================================================== -->
+    <!-- ADMIN SECURITY LOGIN GATE (LOCKED UNTIL AUTHENTICATED)                -->
+    <!-- ===================================================================== -->
+    <div id="login-screen" class="fixed inset-0 z-50 bg-obsidian flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-gold-700/15 via-obsidian to-obsidian">
+        <div class="glass-card rounded-3xl max-w-md w-full p-7 sm:p-8 border border-gold-500/40 shadow-2xl space-y-6">
+            <div class="text-center space-y-2">
+                <div class="w-16 h-16 rounded-2xl gold-gradient flex items-center justify-center text-black font-extrabold text-3xl mx-auto shadow-lg shadow-gold-500/25">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-white">EMI <span class="text-gold-500">PRO</span></h1>
+                <p class="text-xs text-zinc-400">Restricted Admin Command Center • Authorized Personnel Only</p>
+            </div>
+
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Admin Username</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-user-shield absolute left-3.5 top-1/2 -translate-y-1/2 text-gold-500 text-xs"></i>
+                        <input type="text" id="loginUsername" required placeholder="Enter username" value="admin" class="w-full bg-obsidian border border-zinc-800 focus:border-gold-500 rounded-xl pl-10 pr-4 py-3 text-sm text-white outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Security Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-key absolute left-3.5 top-1/2 -translate-y-1/2 text-gold-500 text-xs"></i>
+                        <input type="password" id="loginPassword" required placeholder="Enter password" value="aureus2026" class="w-full bg-obsidian border border-zinc-800 focus:border-gold-500 rounded-xl pl-10 pr-4 py-3 text-sm text-white outline-none">
+                    </div>
+                </div>
+                <div id="loginErrorMsg" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 p-2.5 rounded-xl text-center">
+                    Invalid Username or Password!
+                </div>
+                <button type="submit" class="w-full py-3.5 rounded-xl gold-gradient text-black font-extrabold text-sm shadow-lg shadow-gold-500/20 hover:opacity-95 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> Login
+                </button>
+            </form>
+
+            <div class="text-center text-[11px] text-zinc-500 border-t border-zinc-800/80 pt-3">
+                Default Credentials: <span class="text-gold-400 font-mono">admin</span> / <span class="text-gold-400 font-mono">aureus2026</span> (Change inside Settings)
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-40 bg-obsidian/90 backdrop-blur-md border-b border-gold-500/20 px-4 sm:px-6 py-3">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl gold-gradient flex items-center justify-center text-black font-extrabold text-xl shadow-lg shadow-gold-500/20">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+                        EMI <span class="text-gold-500">PRO</span>
+                        <span class="hidden sm:inline-block text-[10px] uppercase tracking-widest bg-gold-500/10 text-gold-400 border border-gold-500/30 px-2 py-0.5 rounded-full">Enterprise MDM</span>
+                    </h1>
+                    <p class="text-xs text-zinc-400">Installment Lock & Anti-Reset Protection</p>
+                </div>
+            </div>
+
+            <!-- Mode Switcher & Shop Settings -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-charcoal p-1 rounded-xl border border-zinc-800 flex text-xs sm:text-sm font-medium">
+                    <button onclick="switchMainView('admin')" id="nav-admin" class="px-3 py-1.5 rounded-lg gold-gradient text-black font-bold transition-all">
+                        <i class="fa-solid fa-gauge-high mr-1.5"></i>Admin Portal
+                    </button>
+                    <button onclick="switchMainView('client-sim')" id="nav-client" class="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white transition-all">
+                        <i class="fa-solid fa-mobile-screen-button mr-1.5"></i>Customer App Preview
+                    </button>
+                    <button onclick="switchMainView('enroll-guide')" id="nav-enroll" class="px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white transition-all">
+                        <i class="fa-solid fa-qrcode mr-1.5"></i>6-Tap / ADB Setup
+                    </button>
+                </div>
+
+                <button onclick="openSettingsModal()" title="Shop, Credentials & WhatsApp Bot Settings" class="p-2.5 rounded-xl bg-charcoal border border-gold-500/30 text-gold-400 hover:bg-gold-500/10 transition">
+                    <i class="fa-solid fa-gear"></i>
+                </button>
+                <button onclick="handleAdminLogout()" title="Lock & Logout" class="p-2.5 rounded-xl bg-charcoal border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 transition">
+                    <i class="fa-solid fa-power-off"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: ADMIN COMMAND DASHBOARD                                       -->
+    <!-- ===================================================================== -->
+    <main id="view-admin" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        
+        <!-- Cloud Status & Quick Actions Banner -->
+        <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 gold-glow">
+            <div class="flex items-center gap-3">
+                <span class="relative flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <div>
+                    <div class="text-sm font-semibold text-white flex items-center gap-2">
+                        Multi-Device Cloud Sync
+                        <span id="db-mode-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-300 border border-gold-500/30">Connecting Cloud...</span>
+                    </div>
+                    <p class="text-xs text-zinc-400">48-Hour Offline Auto-Lock Watchdog Active • Real-Time Sync Across Admin Phones & Customer APKs</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                <button onclick="simulateOfflineCheck()" class="flex-1 md:flex-none px-3.5 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-gold-500/30 text-gold-400 text-xs font-semibold transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Run 48h Offline Scan
+                </button>
+                <button onclick="openModal('createLoanModal')" class="flex-1 md:flex-none px-4 py-2.5 rounded-xl gold-gradient text-black text-xs sm:text-sm font-bold shadow-lg shadow-gold-500/20 hover:opacity-95 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-plus"></i> New Installment Loan
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2">
+                    <span>ACTIVE DEVICES</span>
+                    <i class="fa-solid fa-mobile-screen text-gold-500 text-base"></i>
+                </div>
+                <div id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-white">0</div>
+                <div class="text-xs text-emerald-400 mt-1"><i class="fa-solid fa-shield-check mr-1"></i>Device Owner Protected</div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2">
+                    <span>LOCKED DEVICES</span>
+                    <i class="fa-solid fa-lock text-rose-500 text-base"></i>
+                </div>
+                <div id="kpi-locked" class="text-2xl sm:text-3xl font-extrabold text-rose-500">0</div>
+                <div class="text-xs text-zinc-400 mt-1">Overdue or Offline &gt; 48h</div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2">
+                    <span>COLLECTED REVENUE</span>
+                    <i class="fa-solid fa-coins text-gold-500 text-base"></i>
+                </div>
+                <div id="kpi-collected" class="text-xl sm:text-2xl font-extrabold text-gold-400">LKR 0</div>
+                <div class="text-xs text-zinc-400 mt-1">Total Installments Paid</div>
+            </div>
+
+            <div class="glass-card rounded-2xl p-4 sm:p-5">
+                <div class="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2">
+                    <span>PENDING BALANCE</span>
+                    <i class="fa-solid fa-wallet text-amber-400 text-base"></i>
+                </div>
+                <div id="kpi-pending" class="text-xl sm:text-2xl font-extrabold text-white">LKR 0</div>
+                <div class="text-xs text-zinc-400 mt-1">Receivable Portfolio</div>
+            </div>
+        </div>
+
+        <!-- Main Workspace Grid: Device List + Live GPS Map -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Left 7 Cols: Customer Devices & Loans Table -->
+            <div class="lg:col-span-7 glass-card rounded-2xl p-4 sm:p-5 flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-list-check text-gold-500"></i> Financed Devices & Security Status
+                    </h2>
+                    <div class="relative">
+                        <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 text-xs"></i>
+                        <input type="text" id="searchInput" onkeyup="renderDashboard()" placeholder="Search IMEI, Name, Brand..." class="w-full sm:w-56 bg-obsidian border border-zinc-800 focus:border-gold-500 rounded-xl pl-8 pr-3 py-1.5 text-xs text-white outline-none">
+                    </div>
+                </div>
+
+                <div id="device-list" class="space-y-3 overflow-y-auto max-h-[560px] pr-1">
+                    <!-- Dynamic Device Cards Injected Here -->
+                </div>
+            </div>
+
+            <!-- Right 5 Cols: Live GPS Location & Device Security Inspector -->
+            <div class="lg:col-span-5 space-y-6">
+                <!-- Live Map Card -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div>
+                            <h3 class="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-location-crosshairs text-gold-500"></i> Live GPS Telemetry
+                            </h3>
+                            <p id="map-device-label" class="text-xs text-zinc-400">Select a device to track live coordinates</p>
+                        </div>
+                        <span id="gps-live-badge" class="text-[10px] font-mono px-2 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">GPS LOCKED</span>
+                    </div>
+                    <div id="liveMap" class="w-full h-64 rounded-xl overflow-hidden border border-gold-500/20 z-10 relative"></div>
+                    <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                        <div class="bg-obsidian p-2.5 rounded-xl border border-zinc-800/80">
+                            <span class="text-zinc-500 block text-[10px]">COORDINATES</span>
+                            <span id="gps-coords" class="font-mono text-gold-400 font-semibold">6.4025° N, 80.6924° E</span>
+                        </div>
+                        <div class="bg-obsidian p-2.5 rounded-xl border border-zinc-800/80">
+                            <span class="text-zinc-500 block text-[10px]">LAST PING / OFFLINE TIMER</span>
+                            <span id="gps-ping" class="font-mono text-white font-semibold">Just now (0h offline)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hardware & FRP Lock Policies Card -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5">
+                    <h3 class="text-sm font-bold text-gold-400 uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-microchip"></i> Active Device Owner Policies (All Android Brands)
+                    </h3>
+                    <div class="grid grid-cols-2 gap-2.5 text-xs">
+                        <div class="bg-obsidian/90 p-2.5 rounded-xl border border-zinc-800 flex items-center gap-2.5">
+                            <i class="fa-solid fa-ban text-rose-500"></i>
+                            <div>
+                                <div class="font-semibold text-white">Hard & Soft Reset</div>
+                                <div class="text-[10px] text-zinc-400">DISALLOW_FACTORY_RESET</div>
+                            </div>
+                        </div>
+                        <div class="bg-obsidian/90 p-2.5 rounded-xl border border-zinc-800 flex items-center gap-2.5">
+                            <i class="fa-brands fa-usb text-rose-500"></i>
+                            <div>
+                                <div class="font-semibold text-white">USB Debug & PC Link</div>
+                                <div class="text-[10px] text-zinc-400">ADB & MTP File Transfer Blocked</div>
+                            </div>
+                        </div>
+                        <div class="bg-obsidian/90 p-2.5 rounded-xl border border-zinc-800 flex items-center gap-2.5">
+                            <i class="fa-solid fa-envelope-shield text-gold-500"></i>
+                            <div>
+                                <div class="font-semibold text-white">Hidden Shop FRP</div>
+                                <div class="text-[10px] text-zinc-400" id="policy-frp-email">frp.lock@aureus.lk</div>
+                            </div>
+                        </div>
+                        <div class="bg-obsidian/90 p-2.5 rounded-xl border border-zinc-800 flex items-center gap-2.5">
+                            <i class="fa-solid fa-shield-virus text-amber-400"></i>
+                            <div>
+                                <div class="font-semibold text-white">Safe Mode & Bootloader</div>
+                                <div class="text-[10px] text-zinc-400">OEM Unlock & Safe Boot Locked</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: CUSTOMER PHONE APP & LOCK SCREEN SIMULATOR                    -->
+    <!-- ===================================================================== -->
+    <section id="view-client-sim" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left Controls for Testing Customer Phone States -->
+            <div class="lg:col-span-5 glass-card rounded-2xl p-5 space-y-5">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-gold-400">Interactive Client App Preview</span>
+                    <h2 class="text-xl font-bold text-white mt-1">Customer Phone Experience</h2>
+                    <p class="text-xs text-zinc-400 mt-1">Test how the Android app behaves on the customer's device when active, offline for &gt;48 hours, or locked for non-payment.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-300 mb-1.5">Select Customer Device to Preview:</label>
+                    <select id="simDeviceSelect" onchange="syncSimulatorDevice()" class="w-full bg-obsidian border border-gold-500/30 rounded-xl px-3 py-2.5 text-sm text-white outline-none"></select>
+                </div>
+
+                <div class="space-y-2.5 pt-2 border-t border-zinc-800">
+                    <div class="text-xs font-semibold text-zinc-400 uppercase">Simulate Phone Network & Lock States:</div>
+                    
+                    <button onclick="simGoOffline49Hours()" class="w-full py-2.5 px-4 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold flex items-center justify-between transition">
+                        <span><i class="fa-solid fa-plane-slash mr-2"></i>Simulate Offline &gt; 48 Hours</span>
+                        <span class="text-[10px] bg-amber-500/20 px-2 py-0.5 rounded">Triggers Auto-Lock</span>
+                    </button>
+
+                    <button onclick="simReconnectOnline()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center justify-between transition">
+                        <span><i class="fa-solid fa-wifi mr-2"></i>Reconnect Phone to Internet</span>
+                        <span class="text-[10px] bg-emerald-500/20 px-2 py-0.5 rounded">Auto-Unlock if Paid</span>
+                    </button>
+
+                    <button onclick="simAttemptFactoryReset()" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold flex items-center justify-between transition">
+                        <span><i class="fa-solid fa-skull-crossbones mr-2"></i>Test Hard Reset / USB / PC Connect</span>
+                        <span class="text-[10px] bg-rose-500/20 px-2 py-0.5 rounded">Blocked by MDM</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Realistic Android Phone Frame -->
+            <div class="lg:col-span-7 flex justify-center">
+                <div class="w-full max-w-[360px] bg-zinc-950 rounded-[44px] p-3 border-[4px] border-zinc-800 shadow-2xl shadow-gold-500/10 relative">
+                    <!-- Top Speaker Notch -->
+                    <div class="w-28 h-5 bg-black rounded-b-2xl mx-auto mb-1 flex items-center justify-center">
+                        <div class="w-10 h-1 bg-zinc-800 rounded-full"></div>
+                    </div>
+
+                    <!-- Phone Screen Content -->
+                    <div id="phone-screen" class="bg-obsidian rounded-[32px] min-h-[620px] flex flex-col justify-between overflow-hidden border border-gold-500/20 relative">
+                        
+                        <!-- Android Status Bar -->
+                        <div class="px-5 py-2.5 flex items-center justify-between text-[11px] font-mono text-zinc-400 bg-black/40">
+                            <span id="phone-time">16:50</span>
+                            <div class="flex items-center gap-2">
+                                <span id="phone-net-badge" class="text-emerald-400"><i class="fa-solid fa-signal"></i> 5G</span>
+                                <i class="fa-solid fa-shield-halved text-gold-500"></i>
+                                <span>92% <i class="fa-solid fa-battery-full text-emerald-400"></i></span>
+                            </div>
+                        </div>
+
+                        <!-- SCREEN STATE A: UNLOCKED CUSTOMER EMI APP -->
+                        <div id="phone-unlocked-view" class="flex-1 p-5 flex flex-col justify-between space-y-4">
+                            <div>
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <span class="text-[10px] uppercase tracking-widest text-gold-400 font-bold">EMI PRO Client Guard</span>
+                                        <h3 id="sim-cust-name" class="text-lg font-bold text-white">Kasun Perera</h3>
+                                    </div>
+                                    <span id="sim-status-pill" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">ACTIVE</span>
+                                </div>
+                                <p id="sim-device-model" class="text-xs text-zinc-400 mt-0.5">Samsung Galaxy S24 Ultra • IMEI: 3589...102</p>
+
+                                <!-- Balance Card -->
+                                <div class="mt-4 p-4 rounded-2xl gold-gradient text-black shadow-lg">
+                                    <div class="flex justify-between items-center text-xs font-bold opacity-80">
+                                        <span>REMAINING BALANCE</span>
+                                        <span id="sim-installment-count">3 / 6 Paid</span>
+                                    </div>
+                                    <div id="sim-balance" class="text-2xl font-extrabold mt-1">LKR 135,000</div>
+                                    <div class="mt-3 pt-2.5 border-t border-black/15 flex justify-between text-xs font-semibold">
+                                        <span>Next Due: <b id="sim-next-due">25 Dec 2026</b></span>
+                                        <span>EMI: <b id="sim-emi-amt">LKR 45,000</b></span>
+                                    </div>
+                                </div>
+
+                                <!-- Payment Progress Bar -->
+                                <div class="mt-4 bg-charcoal p-3.5 rounded-2xl border border-zinc-800">
+                                    <div class="flex justify-between text-xs mb-1.5">
+                                        <span class="text-zinc-400">Repayment Progress</span>
+                                        <span id="sim-progress-pct" class="text-gold-400 font-bold">50%</span>
+                                    </div>
+                                    <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+                                        <div id="sim-progress-bar" class="h-full gold-gradient rounded-full transition-all duration-500" style="width: 50%"></div>
+                                    </div>
+                                    <div class="mt-2.5 flex justify-between text-[11px] text-zinc-400">
+                                        <span>Total Paid: <b id="sim-paid-amt" class="text-white">LKR 135,000</b></span>
+                                        <span>Total Loan: <b id="sim-total-amt" class="text-white">LKR 270,000</b></span>
+                                    </div>
+                                </div>
+
+                                <!-- Security Notice -->
+                                <div class="mt-3 p-3 rounded-xl bg-zinc-900/90 border border-gold-500/20 text-[11px] text-zinc-300 flex items-start gap-2.5">
+                                    <i class="fa-solid fa-circle-info text-gold-400 mt-0.5"></i>
+                                    <span>Keep mobile data or Wi-Fi turned on. Going offline for more than <b>48 hours</b> will automatically lock this device until reconnected.</span>
+                                </div>
+                            </div>
+
+                            <!-- Customer Support & WhatsApp Actions -->
+                            <div class="space-y-2 pt-2">
+                                <a id="sim-whatsapp-btn" href="#" target="_blank" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+                                    <i class="fa-brands fa-whatsapp text-base"></i> Send Payment Slip on WhatsApp
+                                </a>
+                                <div class="text-center text-[11px] text-zinc-400">
+                                    Shop Hotline: <span id="sim-shop-phone" class="text-gold-400 font-semibold">+94 77 123 4567</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SCREEN STATE B: KIOSK LOCK SCREEN (ONLY THIS SCREEN ACCESSIBLE) -->
+                        <div id="phone-locked-view" class="hidden flex-1 p-5 flex flex-col justify-between bg-gradient-to-b from-rose-950/60 via-obsidian to-obsidian">
+                            <div class="text-center mt-2">
+                                <div class="w-16 h-16 rounded-full bg-rose-500/20 border-2 border-rose-500 flex items-center justify-center mx-auto text-rose-500 text-2xl animate-pulse">
+                                    <i class="fa-solid fa-lock"></i>
+                                </div>
+                                <span class="inline-block mt-3 px-3 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[10px] font-bold uppercase tracking-widest border border-rose-500/30">
+                                    Device Kiosk Locked
+                                </span>
+                                <h3 class="text-xl font-extrabold text-white mt-2">DEVICE RESTRICTED</h3>
+                                <p id="lock-reason-text" class="text-xs text-rose-200/80 mt-1 px-2">
+                                    Installment payment overdue or device remained offline for more than 48 hours.
+                                </p>
+                            </div>
+
+                            <!-- Locked Balance Summary -->
+                            <div class="bg-black/70 border border-rose-500/30 rounded-2xl p-4 space-y-2 text-xs">
+                                <div class="flex justify-between">
+                                    <span class="text-zinc-400">Customer:</span>
+                                    <span id="lock-cust-name" class="text-white font-bold">Kasun Perera</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-zinc-400">Remaining Balance:</span>
+                                    <span id="lock-balance" class="text-gold-400 font-extrabold">LKR 135,000</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-zinc-400">Due Installment:</span>
+                                    <span id="lock-emi" class="text-rose-400 font-bold">LKR 45,000</span>
+                                </div>
+                            </div>
+
+                            <!-- Allowed Kiosk Actions Only (Call Shop & WhatsApp Bot) -->
+                            <div class="space-y-2.5">
+                                <p class="text-[11px] text-center text-zinc-400">
+                                    All apps, settings, USB & factory reset are disabled. Contact our shop to unlock immediately:
+                                </p>
+                                <a id="lock-call-btn" href="tel:+94771234567" class="w-full py-3 rounded-xl gold-gradient text-black text-xs font-extrabold flex items-center justify-center gap-2 shadow-lg">
+                                    <i class="fa-solid fa-phone-volume"></i> Call Shop: <span id="lock-shop-phone">+94 77 123 4567</span>
+                                </a>
+                                <a id="lock-whatsapp-btn" href="#" target="_blank" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2">
+                                    <i class="fa-brands fa-whatsapp text-base"></i> WhatsApp Support & Bot
+                                </a>
+                                <button onclick="simReconnectOnline()" class="w-full py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300 text-[11px] font-semibold hover:text-white">
+                                    <i class="fa-solid fa-rotate mr-1"></i> Check Payment & Sync Online
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Android Kiosk Bottom Bar (Home/Back Disabled when Locked) -->
+                        <div class="py-2.5 bg-black/80 flex items-center justify-center gap-10 text-zinc-600 text-xs">
+                            <i class="fa-solid fa-caret-left"></i>
+                            <i class="fa-regular fa-circle"></i>
+                            <i class="fa-solid fa-square text-[10px]"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: 6-TAP QR PROVISIONING, ADB CMD & FIREBASE/GITHUB GUIDE        -->
+    <!-- ===================================================================== -->
+    <section id="view-enroll-guide" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+        <div class="glass-card rounded-2xl p-6">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white flex items-center gap-2.5">
+                <i class="fa-solid fa-shield-halved text-gold-500"></i> Android Device Owner Provisioning & Deployment
+            </h2>
+            <p class="text-xs sm:text-sm text-zinc-400 mt-1">
+                Supported on all Android brands (Samsung, Xiaomi/Redmi/POCO, Oppo, Vivo, Realme, Honor, Motorola, Pixel — Android 8.0 to 15+). Excludes Apple iOS.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                <!-- Method 1: 6-Tap QR Code Provisioning -->
+                <div class="bg-obsidian border border-gold-500/30 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-1 rounded-lg bg-gold-500/15 text-gold-400 text-xs font-bold">METHOD 1 (RECOMMENDED)</span>
+                        <i class="fa-solid fa-qrcode text-gold-500 text-xl"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">Factory Reset + 6-Tap QR Enrollment</h3>
+                    <ol class="text-xs text-zinc-300 space-y-2 list-decimal list-inside">
+                        <li>Factory reset the new/customer Android phone so it starts on the <b>"Welcome / Hi there"</b> setup screen.</li>
+                        <li>Tap the empty white/dark area on the Welcome screen <b>6 times rapidly</b> in the same spot.</li>
+                        <li>The phone will open the built-in <b>QR Code Setup Reader</b> and ask to connect to Wi-Fi.</li>
+                        <li>Scan your generated <b>Device Owner Provisioning QR</b> below. It automatically downloads your APK from GitHub Releases, grants full Device Owner rights, blocks factory reset, disables USB debugging, and injects your hidden Shop FRP account.</li>
+                    </ol>
+
+                    <!-- Generated Provisioning JSON Payload -->
+                    <div class="bg-charcoal p-3 rounded-xl border border-zinc-800">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-[11px] font-mono text-gold-400">Android Enterprise QR Payload (JSON)</span>
+                            <button onclick="copyCode('qrPayloadBox')" class="text-[11px] text-zinc-400 hover:text-white"><i class="fa-regular fa-copy mr-1"></i>Copy</button>
+                        </div>
+                        <pre id="qrPayloadBox" class="text-[10px] font-mono text-zinc-300 overflow-x-auto whitespace-pre-wrap">{
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME": "com.aureus.guard/.AdminReceiver",
+  "android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION": "https://github.com/YOUR_USERNAME/aureus-client-apk/releases/latest/download/aureus-guard.apk",
+  "android.app.extra.PROVISIONING_SKIP_ENCRYPTION": true,
+  "android.app.extra.PROVISIONING_ADMIN_EXTRAS_BUNDLE": {
+    "shop_frp_email": "frp.lock@aureus.lk",
+    "offline_lock_hours": 48,
+    "disallow_factory_reset": true,
+    "disallow_usb_debugging": true,
+    "disallow_usb_file_transfer": true,
+    "disallow_safe_boot": true
+  }
+}</pre>
+                    </div>
+                </div>
+
+                <!-- Method 2: USB Debugging + ADB CMD Script -->
+                <div class="bg-obsidian border border-gold-500/30 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-1 rounded-lg bg-gold-500/15 text-gold-400 text-xs font-bold">METHOD 2 (PC / CMD)</span>
+                        <i class="fa-solid fa-terminal text-gold-500 text-xl"></i>
+                    </div>
+                    <h3 class="text-lg font-bold text-white">USB Debugging + ADB CMD Enrollment</h3>
+                    <ol class="text-xs text-zinc-300 space-y-2 list-decimal list-inside">
+                        <li>Reset phone and skip setup <b>without adding any Google account</b>.</li>
+                        <li>Enable <b>Developer Options &rarr; USB Debugging</b> (On Xiaomi/POCO/Realme also enable <i>USB Debugging (Security Settings)</i> & disable <i>Permission Monitoring</i>).</li>
+                        <li>Connect phone to PC via USB cable and run the CMD commands below.</li>
+                        <li>Once set as <b>Device Owner</b>, the app immediately disables ADB, MTP PC data transfer, and Recovery Reset until released by you.</li>
+                    </ol>
+
+                    <div class="bg-charcoal p-3 rounded-xl border border-zinc-800">
+                        <div class="flex justify-between items-center mb-1.5">
+                            <span class="text-[11px] font-mono text-gold-400">Windows CMD / Terminal Commands</span>
+                            <button onclick="copyCode('adbCmdBox')" class="text-[11px] text-zinc-400 hover:text-white"><i class="fa-regular fa-copy mr-1"></i>Copy</button>
+                        </div>
+                        <pre id="adbCmdBox" class="text-[11px] font-mono text-emerald-400 overflow-x-auto">adb devices
+adb install -r -g aureus-guard.apk
+adb shell dpm set-device-owner com.aureus.guard/.AdminReceiver
+adb shell settings put global adb_enabled 0
+adb shell settings put global development_settings_enabled 0</pre>
+                    </div>
+
+                    <div class="p-3 rounded-xl bg-gold-500/10 border border-gold-500/20 text-[11px] text-gold-200">
+                        <i class="fa-solid fa-key mr-1.5 text-gold-400"></i>
+                        <b>Universal Android Compatibility (Non-Apple):</b> Works seamlessly on <b>Samsung (Knox/DPC), Xiaomi, Redmi, POCO, Vivo, Oppo, Realme, Honor, Huawei (HMS/Android), Motorola, Nokia, OnePlus, Tecno & Infinix</b>.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: CREATE NEW INSTALLMENT LOAN (WITH GUARANTOR DETAILS)         -->
+    <!-- ===================================================================== -->
+    <div id="createLoanModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-card rounded-2xl max-w-2xl w-full p-6 border border-gold-500/40 shadow-2xl space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-file-signature text-gold-500"></i> Create New Device Loan & Guarantor Agreement
+                </h3>
+                <button onclick="closeModal('createLoanModal')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <form id="createLoanForm" onsubmit="handleCreateLoan(event)" class="space-y-4 text-xs sm:text-sm max-h-[80vh] overflow-y-auto pr-1">
+                
+                <!-- Section 1: Customer & Device Details -->
+                <div class="bg-obsidian/80 p-3.5 rounded-xl border border-zinc-800 space-y-3">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-gold-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-user"></i> 1. Customer & Android Device Details
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Customer Full Name *</label>
+                            <input type="text" id="loanCustName" required placeholder="e.g. Nimal Bandara" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Customer NIC Number *</label>
+                            <input type="text" id="loanCustNic" required placeholder="e.g. 981234567V" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 font-mono text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Customer Phone / WhatsApp *</label>
+                            <input type="text" id="loanCustPhone" required placeholder="+94 77 000 0000" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white outline-none">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Android Brand (All Non-Apple) *</label>
+                            <select id="loanDeviceBrand" required class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white outline-none">
+                                <option value="Samsung">Samsung Galaxy</option>
+                                <option value="Xiaomi / Redmi / POCO">Xiaomi / Redmi / POCO</option>
+                                <option value="Vivo">Vivo</option>
+                                <option value="Oppo">Oppo</option>
+                                <option value="Realme">Realme</option>
+                                <option value="Honor">Honor</option>
+                                <option value="OnePlus">OnePlus</option>
+                                <option value="Motorola">Motorola</option>
+                                <option value="Nokia">Nokia</option>
+                                <option value="Tecno / Infinix">Tecno / Infinix</option>
+                                <option value="Google Pixel">Google Pixel</option>
+                                <option value="Other Android">Other Android (Android 8-15+)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Phone Model *</label>
+                            <input type="text" id="loanDeviceModel" required placeholder="e.g. Note 13 Pro / A55" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Device IMEI 1 (15 Digits) *</label>
+                            <input type="text" id="loanImei" required maxlength="15" placeholder="354892104829104" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 font-mono text-white outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Section 2: Guarantor (ඇපකරු) Details -->
+                <div class="bg-obsidian/80 p-3.5 rounded-xl border border-gold-500/25 space-y-3">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-gold-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-shield"></i> 2. Guarantor Details (ඇපකරුගේ විස්තර)
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Guarantor Full Name *</label>
+                            <input type="text" id="guarantorName" required placeholder="e.g. Sunil Perera" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Guarantor NIC Number *</label>
+                            <input type="text" id="guarantorNic" required placeholder="e.g. 198523401234" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 font-mono text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Guarantor Mobile No *</label>
+                            <input type="text" id="guarantorPhone" required placeholder="+94 71 999 8888" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-zinc-400 mb-1">Guarantor Home / Work Address *</label>
+                        <input type="text" id="guarantorAddress" required placeholder="e.g. No. 45, Main Street, Ratnapura" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white outline-none">
+                    </div>
+                </div>
+
+                <!-- Section 3: Installment Financial Plan -->
+                <div class="bg-obsidian/80 p-3.5 rounded-xl border border-zinc-800 space-y-3">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-gold-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-coins"></i> 3. Installment Plan & Hardware Lock Policy
+                    </div>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Total Loan (LKR) *</label>
+                            <input type="number" id="loanTotal" required min="1000" value="180000" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Down Payment *</label>
+                            <input type="number" id="loanDown" required min="0" value="60000" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-zinc-400 mb-1">Months (EMI) *</label>
+                            <input type="number" id="loanMonths" required min="1" max="36" value="6" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-zinc-800">
+                    <button type="button" onclick="closeModal('createLoanModal')" class="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 text-xs font-semibold">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl gold-gradient text-black text-xs font-bold shadow-lg">Enroll Device & Activate Lock</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: RECORD INSTALLMENT PAYMENT                                   -->
+    <!-- ===================================================================== -->
+    <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-card rounded-2xl max-w-md w-full p-6 border border-gold-500/40 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-money-bill-wave text-gold-500"></i> Record Installment Payment
+                </h3>
+                <button onclick="closeModal('paymentModal')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="handleRecordPayment(event)" class="space-y-4 text-xs">
+                <input type="hidden" id="payDeviceId">
+                <div id="payModalInfo" class="bg-obsidian p-3.5 rounded-xl border border-zinc-800 space-y-1.5"></div>
+                <div>
+                    <label class="block text-zinc-400 mb-1">Payment Amount Received (LKR) *</label>
+                    <input type="number" id="payAmountInput" required min="1" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2.5 text-sm font-bold text-gold-400 outline-none">
+                </div>
+                <div class="pt-2 flex justify-end gap-2 border-t border-zinc-800">
+                    <button type="button" onclick="closeModal('paymentModal')" class="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 font-semibold">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl gold-gradient text-black font-bold">Confirm Payment & Sync</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: SHOP, ADMIN CREDENTIALS, FRP EMAIL & WHATSAPP BOT SETTINGS   -->
+    <!-- ===================================================================== -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-card rounded-2xl max-w-lg w-full p-6 border border-gold-500/40 shadow-2xl space-y-4 my-auto">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-sliders text-gold-500"></i> Admin Security, FRP & Shop Settings
+                </h3>
+                <button onclick="closeModal('settingsModal')" class="text-zinc-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveShopSettings(event)" class="space-y-4 text-xs">
+                
+                <!-- Admin Login Credentials Update -->
+                <div class="bg-obsidian/90 p-3.5 rounded-xl border border-gold-500/30 space-y-2.5">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-gold-400">
+                        <i class="fa-solid fa-user-lock mr-1"></i> Change Admin Login Credentials
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-zinc-400 mb-1">Admin Username *</label>
+                            <input type="text" id="setAdminUser" required value="admin" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-zinc-400 mb-1">New Password *</label>
+                            <input type="text" id="setAdminPass" required value="aureus2026" class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-gold-300 font-mono">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Shop & WhatsApp Bot Config -->
+                <div class="space-y-2.5">
+                    <div>
+                        <label class="block text-zinc-400 mb-1">Shop / Company Name</label>
+                        <input type="text" id="setShopName" value="Aureus Mobile Gallery" class="w-full bg-obsidian border border-zinc-800 rounded-xl px-3 py-2 text-white">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-zinc-400 mb-1">Lock-Screen Contact Hotline</label>
+                            <input type="text" id="setShopPhone" value="+94 77 123 4567" class="w-full bg-obsidian border border-zinc-800 rounded-xl px-3 py-2 text-white">
+                        </div>
+                        <div>
+                            <label class="block text-zinc-400 mb-1">Business WhatsApp (Chatbot)</label>
+                            <input type="text" id="setWhatsapp" value="94771234567" placeholder="9477XXXXXXX" class="w-full bg-obsidian border border-zinc-800 rounded-xl px-3 py-2 text-white">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-zinc-400 mb-1">Hidden Shop FRP Google Email (Anti-Reset Partition)</label>
+                        <input type="email" id="setFrpEmail" value="frp.lock@aureus.lk" class="w-full bg-obsidian border border-zinc-800 rounded-xl px-3 py-2 text-gold-400 font-mono">
+                    </div>
+                </div>
+
+                <!-- Custom Firebase Config for GitHub Pages Hosting -->
+                <div class="bg-obsidian/90 p-3.5 rounded-xl border border-zinc-800 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+                            <i class="fa-solid fa-database mr-1"></i> Firebase Config (For GitHub Pages Hosting)
+                        </span>
+                        <span class="text-[10px] text-zinc-500">Optional if running in Canvas</span>
+                    </div>
+                    <textarea id="setFirebaseJson" rows="3" placeholder='Paste your Firebase config JSON here: {"apiKey":"...","authDomain":"...","projectId":"..."}' class="w-full bg-charcoal border border-zinc-800 focus:border-gold-500 rounded-xl px-3 py-2 text-[11px] font-mono text-zinc-300 outline-none"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2 border-t border-zinc-800">
+                    <button type="button" onclick="closeModal('settingsModal')" class="px-4 py-2 rounded-xl bg-zinc-800 text-zinc-300 font-semibold">Close</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl gold-gradient text-black font-bold">Save Security & Shop Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // ADMIN AUTHENTICATION & STATE MANAGEMENT
+        // =========================================================================
+        let adminCredentials = {
+            username: "admin",
+            password: "aureus2026"
+        };
+
+        let shopConfig = {
+            name: "Aureus Mobile Gallery",
+            phone: "+94 77 123 4567",
+            whatsapp: "94771234567",
+            frpEmail: "frp.lock@aureus.lk"
+        };
+
+        const defaultSeedDevices = [
+            {
+                id: "DEV-101",
+                customerName: "Kasun Perera",
+                customerNic: "951420987V",
+                customerPhone: "+94 71 456 7890",
+                guarantor: {
+                    name: "Wasantha Perera",
+                    nic: "682341098V",
+                    phone: "+94 77 554 3322",
+                    address: "No. 12, Galle Road, Colombo 03"
+                },
+                brand: "Samsung",
+                model: "Samsung Galaxy S24 Ultra",
+                imei: "358921048291102",
+                totalAmount: 270000,
+                paidAmount: 135000,
+                months: 6,
+                paidInstallments: 3,
+                nextDueDate: "2026-12-25",
+                status: "ACTIVE",
+                lockReason: "",
+                offlineHours: 1,
+                isOnline: true,
+                lat: 6.9271,
+                lng: 79.8612,
+                locationName: "Colombo 03"
+            },
+            {
+                id: "DEV-102",
+                customerName: "Dilshan Silva",
+                customerNic: "990841234V",
+                customerPhone: "+94 76 882 3311",
+                guarantor: {
+                    name: "Chaminda Silva",
+                    nic: "741230981V",
+                    phone: "+94 71 889 4411",
+                    address: "Temple Road, Kolonna, Ratnapura"
+                },
+                brand: "Xiaomi / Redmi / POCO",
+                model: "Xiaomi Redmi Note 13 Pro+",
+                imei: "864290051284920",
+                totalAmount: 140000,
+                paidAmount: 40000,
+                months: 5,
+                paidInstallments: 1,
+                nextDueDate: "2026-12-10",
+                status: "LOCKED",
+                lockReason: "Installment Overdue + Offline > 48 Hours",
+                offlineHours: 54,
+                isOnline: false,
+                lat: 6.4025,
+                lng: 80.6924,
+                locationName: "Kolonna, Ratnapura"
+            },
+            {
+                id: "DEV-103",
+                customerName: "Tharushi Fernando",
+                customerNic: "200156702341",
+                customerPhone: "+94 70 229 1144",
+                guarantor: {
+                    name: "Nalin Fernando",
+                    nic: "723451234V",
+                    phone: "+94 77 331 9900",
+                    address: "Peradeniya Road, Kandy"
+                },
+                brand: "Vivo",
+                model: "Vivo V30 5G",
+                imei: "869104063918274",
+                totalAmount: 165000,
+                paidAmount: 110000,
+                months: 6,
+                paidInstallments: 4,
+                nextDueDate: "2026-12-28",
+                status: "ACTIVE",
+                lockReason: "",
+                offlineHours: 0,
+                isOnline: true,
+                lat: 7.2906,
+                lng: 80.6337,
+                locationName: "Kandy City"
+            }
+        ];
+
+        let devices = [...defaultSeedDevices];
+        let selectedDeviceId = devices[0].id;
+        let map = null;
+        let marker = null;
+
+        // =========================================================================
+        // FIREBASE CLOUD INITIALIZATION & REAL-TIME SYNC
+        // =========================================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'emi-pro-prod';
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let isCloudConnected = false;
+        let unsubscribeDevices = null;
+        let unsubscribeConfig = null;
+
+        async function initFirebaseCloud(customConfigObj = null) {
+            const badge = document.getElementById('db-mode-badge');
+            try {
+                let config = customConfigObj;
+                if (!config && typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    config = JSON.parse(__firebase_config);
+                }
+
+                if (!config || !config.apiKey) {
+                    badge.innerText = "Local Preview (Add Firebase Config in Settings)";
+                    badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30";
+                    return;
+                }
+
+                // Clean up existing Firebase instance if re-initializing with custom config
+                if (unsubscribeDevices) unsubscribeDevices();
+                if (unsubscribeConfig) unsubscribeConfig();
+                for (const existingApp of getApps()) {
+                    await deleteApp(existingApp);
+                }
+
+                const fbApp = initializeApp(config);
+                auth = getAuth(fbApp);
+                db = getFirestore(fbApp);
+
+                // RULE 3: Authenticate BEFORE executing any Firestore queries
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token && !customConfigObj) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                isCloudConnected = true;
+                badge.innerText = "Firebase Cloud Synced (Live)";
+                badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+
+                startFirestoreListeners();
+            } catch (err) {
+                isCloudConnected = false;
+                badge.innerText = "Offline / Local Mode";
+                badge.className = "text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30";
+                showToast("Firebase connection notice: Running in local fallback mode.", "gold");
+            }
+        }
+
+        function startFirestoreListeners() {
+            if (!db || !currentUser) return;
+
+            // RULE 1: Strict public data path /artifacts/{appId}/public/data/{collectionName}
+            const devicesCol = collection(db, 'artifacts', appId, 'public', 'data', 'devices');
+            const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'shop_master');
+
+            // Listen to Shop Settings & Admin Credentials across all admin devices
+            unsubscribeConfig = onSnapshot(settingsDocRef, async (snap) => {
+                if (!currentUser) return;
+                if (snap.exists()) {
+                    const data = snap.data();
+                    if (data.shopConfig) shopConfig = { ...shopConfig, ...data.shopConfig };
+                    if (data.adminCredentials) adminCredentials = { ...adminCredentials, ...data.adminCredentials };
+                    document.getElementById('policy-frp-email').innerText = shopConfig.frpEmail;
+                    syncSimulatorDevice();
+                } else {
+                    await setDoc(settingsDocRef, { shopConfig, adminCredentials });
+                }
+            }, (error) => {
+                showToast("Settings sync warning: " + error.message, "danger");
+            });
+
+            // Listen to Financed Devices & Live Statuses
+            unsubscribeDevices = onSnapshot(devicesCol, async (snapshot) => {
+                if (!currentUser) return;
+                if (snapshot.empty) {
+                    // Seed initial demo devices to Firestore on first run
+                    for (const seed of defaultSeedDevices) {
+                        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'devices', seed.id), seed);
+                    }
+                    return;
+                }
+
+                const cloudList = [];
+                snapshot.forEach(docSnap => {
+                    cloudList.push({ id: docSnap.id, ...docSnap.data() });
+                });
+
+                // Sort in JS memory (RULE 2: No orderBy in Firestore query)
+                cloudList.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                devices = cloudList;
+
+                if (!devices.some(d => d.id === selectedDeviceId) && devices.length > 0) {
+                    selectedDeviceId = devices[0].id;
+                }
+
+                renderDashboard();
+                populateSimulatorDropdown();
+                syncSimulatorDevice();
+                if (selectedDeviceId) selectDeviceForMap(selectedDeviceId);
+            }, (error) => {
+                showToast("Device sync error: " + error.message, "danger");
+            });
+        }
+
+        async function persistDeviceToCloud(deviceObj) {
+            if (!isCloudConnected || !db || !currentUser) return;
+            const ref = doc(db, 'artifacts', appId, 'public', 'data', 'devices', deviceObj.id);
+            await setDoc(ref, deviceObj, { merge: true });
+        }
+
+        async function persistSettingsToCloud() {
+            if (!isCloudConnected || !db || !currentUser) return;
+            const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'shop_master');
+            await setDoc(settingsDocRef, { shopConfig, adminCredentials }, { merge: true });
+        }
+
+        // =========================================================================
+        // INITIALIZATION & LOGIN SECURITY HANDLERS
+        // =========================================================================
+        window.onload = async function () {
+            initMap();
+            renderDashboard();
+            selectDeviceForMap(devices[0].id);
+            populateSimulatorDropdown();
+            await initFirebaseCloud();
+        };
+
+        window.handleAdminLogin = function (e) {
+            e.preventDefault();
+            const u = document.getElementById('loginUsername').value.trim();
+            const p = document.getElementById('loginPassword').value;
+            const errEl = document.getElementById('loginErrorMsg');
+
+            if (u === adminCredentials.username && p === adminCredentials.password) {
+                errEl.classList.add('hidden');
+                document.getElementById('login-screen').classList.add('hidden');
+                if (map) setTimeout(() => map.invalidateSize(), 150);
+                showToast(`Welcome back, ${u}! Security session unlocked.`, 'success');
+            } else {
+                errEl.classList.remove('hidden');
+            }
+        };
+
+        window.handleAdminLogout = function () {
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('login-screen').classList.remove('hidden');
+            showToast('Admin dashboard locked.', 'gold');
+        };
+
+        window.openSettingsModal = function () {
+            document.getElementById('setAdminUser').value = adminCredentials.username;
+            document.getElementById('setAdminPass').value = adminCredentials.password;
+            document.getElementById('setShopName').value = shopConfig.name;
+            document.getElementById('setShopPhone').value = shopConfig.phone;
+            document.getElementById('setWhatsapp').value = shopConfig.whatsapp;
+            document.getElementById('setFrpEmail').value = shopConfig.frpEmail;
+            openModal('settingsModal');
+        };
+
+        // =========================================================================
+        // NAVIGATION & MODALS
+        // =========================================================================
+        window.switchMainView = function (viewName) {
+            ['admin', 'client-sim', 'enroll-guide'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+            });
+            document.getElementById(`view-${viewName}`).classList.remove('hidden');
+
+            const navMap = { 'admin': 'nav-admin', 'client-sim': 'nav-client', 'enroll-guide': 'nav-enroll' };
+            Object.values(navMap).forEach(btnId => {
+                const btn = document.getElementById(btnId);
+                btn.className = "px-3 py-1.5 rounded-lg text-zinc-400 hover:text-white transition-all";
+            });
+            document.getElementById(navMap[viewName]).className = "px-3 py-1.5 rounded-lg gold-gradient text-black font-bold transition-all";
+
+            if (viewName === 'admin' && map) {
+                setTimeout(() => map.invalidateSize(), 150);
+            }
+            if (viewName === 'client-sim') {
+                populateSimulatorDropdown();
+                syncSimulatorDevice();
+            }
+        };
+
+        window.openModal = function (id) {
+            document.getElementById(id).classList.remove('hidden');
+        };
+
+        window.closeModal = function (id) {
+            document.getElementById(id).classList.add('hidden');
+        };
+
+        function showToast(message, type = 'gold') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const borderClass = type === 'danger' ? 'border-rose-500/50 text-rose-200' :
+                                type === 'success' ? 'border-emerald-500/50 text-emerald-200' :
+                                'border-gold-500/50 text-gold-200';
+            const icon = type === 'danger' ? 'fa-lock text-rose-500' :
+                         type === 'success' ? 'fa-circle-check text-emerald-400' :
+                         'fa-shield-halved text-gold-400';
+
+            toast.className = `pointer-events-auto glass-card border ${borderClass} px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 text-xs font-medium transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span class="flex-1">${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // =========================================================================
+        // LEAFLET LIVE GPS MAP
+        // =========================================================================
+        function initMap() {
+            map = L.map('liveMap', { zoomControl: true }).setView([6.9271, 79.8612], 11);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+        }
+
+        window.selectDeviceForMap = function (id) {
+            selectedDeviceId = id;
+            const dev = devices.find(d => d.id === id);
+            if (!dev || !map) return;
+
+            document.getElementById('map-device-label').innerText = `${dev.customerName} • ${dev.model} (${dev.locationName})`;
+            document.getElementById('gps-coords').innerText = `${dev.lat.toFixed(4)}° N, ${dev.lng.toFixed(4)}° E`;
+            document.getElementById('gps-ping').innerText = dev.isOnline
+                ? `Online (${dev.offlineHours}h offline)`
+                : `OFFLINE (${dev.offlineHours}h elapsed)`;
+
+            const badge = document.getElementById('gps-live-badge');
+            if (dev.isOnline) {
+                badge.className = "text-[10px] font-mono px-2 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30";
+                badge.innerText = "LIVE GPS ACTIVE";
+            } else {
+                badge.className = "text-[10px] font-mono px-2 py-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/30";
+                badge.innerText = "LAST KNOWN GPS";
+            }
+
+            map.setView([dev.lat, dev.lng], 13);
+            if (marker) map.removeLayer(marker);
+
+            const goldIcon = L.divIcon({
+                className: 'custom-pin',
+                html: `<div style="background:#D4AF37;width:18px;height:18px;border-radius:50%;border:3px solid #09090B;box-shadow:0 0 15px #FACC15;"></div>`,
+                iconSize: [18, 18]
+            });
+
+            marker = L.marker([dev.lat, dev.lng], { icon: goldIcon })
+                .addTo(map)
+                .bindPopup(`<b>${dev.customerName}</b><br>${dev.model}<br>Status: <b>${dev.status}</b>`)
+                .openPopup();
+        };
+
+        // =========================================================================
+        // RENDER ADMIN DASHBOARD & KPIs
+        // =========================================================================
+        window.renderDashboard = function () {
+            const query = (document.getElementById('searchInput')?.value || '').toLowerCase();
+            const listEl = document.getElementById('device-list');
+            listEl.innerHTML = '';
+
+            let totalCollected = 0;
+            let totalPending = 0;
+            let lockedCount = 0;
+
+            devices.forEach(d => {
+                totalCollected += d.paidAmount;
+                totalPending += Math.max(0, d.totalAmount - d.paidAmount);
+                if (d.status === 'LOCKED') lockedCount++;
+            });
+
+            document.getElementById('kpi-total').innerText = devices.length;
+            document.getElementById('kpi-locked').innerText = lockedCount;
+            document.getElementById('kpi-collected').innerText = `LKR ${totalCollected.toLocaleString()}`;
+            document.getElementById('kpi-pending').innerText = `LKR ${totalPending.toLocaleString()}`;
+
+            const filtered = devices.filter(d =>
+                d.customerName.toLowerCase().includes(query) ||
+                d.model.toLowerCase().includes(query) ||
+                d.imei.includes(query) ||
+                (d.guarantor && d.guarantor.name.toLowerCase().includes(query))
+            );
+
+            filtered.forEach(dev => {
+                const balance = Math.max(0, dev.totalAmount - dev.paidAmount);
+                const pct = Math.min(100, Math.round((dev.paidAmount / dev.totalAmount) * 100));
+
+                let statusBadge = '';
+                if (dev.status === 'LOCKED') {
+                    statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/40"><i class="fa-solid fa-lock mr-1"></i>LOCKED</span>`;
+                } else if (dev.status === 'RELEASED') {
+                    statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40"><i class="fa-solid fa-award mr-1"></i>RELEASED</span>`;
+                } else {
+                    statusBadge = `<span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"><i class="fa-solid fa-check mr-1"></i>ACTIVE</span>`;
+                }
+
+                const gInfo = dev.guarantor
+                    ? `<div class="bg-charcoal/80 border border-zinc-800/80 rounded-lg px-3 py-2 text-[11px] flex flex-wrap items-center justify-between gap-2">
+                           <span class="text-zinc-400"><i class="fa-solid fa-user-shield text-gold-500 mr-1"></i>Guarantor: <b class="text-zinc-200">${dev.guarantor.name}</b> (${dev.guarantor.nic})</span>
+                           <span class="text-gold-400 font-mono"><i class="fa-solid fa-phone mr-1"></i>${dev.guarantor.phone}</span>
+                       </div>`
+                    : '';
+
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl bg-obsidian border ${dev.id === selectedDeviceId ? 'border-gold-500/60' : 'border-zinc-800/90'} hover:border-gold-500/40 transition space-y-3`;
+                card.innerHTML = `
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div class="cursor-pointer" onclick="selectDeviceForMap('${dev.id}')">
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-white text-sm">${dev.customerName}</span>
+                                <span class="text-[10px] font-mono text-zinc-500">(${dev.customerNic || 'NIC N/A'})</span>
+                                ${statusBadge}
+                            </div>
+                            <div class="text-xs text-zinc-400 mt-0.5">${dev.model} • <span class="font-mono text-zinc-500">IMEI: ${dev.imei}</span></div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-zinc-400">Remaining Balance</div>
+                            <div class="text-sm font-extrabold text-gold-400">LKR ${balance.toLocaleString()}</div>
+                        </div>
+                    </div>
+
+                    ${gInfo}
+
+                    <div>
+                        <div class="flex justify-between text-[11px] text-zinc-400 mb-1">
+                            <span>Paid: LKR ${dev.paidAmount.toLocaleString()} (${pct}%)</span>
+                            <span>Offline: <b class="${dev.offlineHours >= 48 ? 'text-rose-400' : 'text-zinc-300'}">${dev.offlineHours}h</b> / 48h max</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                            <div class="h-full gold-gradient" style="width: ${pct}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button onclick="selectDeviceForMap('${dev.id}')" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-300 text-[11px] font-medium border border-zinc-700">
+                            <i class="fa-solid fa-location-dot text-gold-400 mr-1"></i>Track
+                        </button>
+
+                        ${dev.status !== 'RELEASED' ? `
+                            <button onclick="openPaymentModal('${dev.id}')" class="px-2.5 py-1.5 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 text-gold-300 text-[11px] font-bold border border-gold-500/30">
+                                <i class="fa-solid fa-plus mr-1"></i>Pay EMI
+                            </button>
+                        ` : ''}
+
+                        ${dev.status === 'ACTIVE' ? `
+                            <button onclick="toggleDeviceLock('${dev.id}', 'LOCKED')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-[11px] font-bold border border-rose-500/30">
+                                <i class="fa-solid fa-lock mr-1"></i>Lock Phone
+                            </button>
+                        ` : ''}
+
+                        ${dev.status === 'LOCKED' ? `
+                            <button onclick="toggleDeviceLock('${dev.id}', 'ACTIVE')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-[11px] font-bold border border-emerald-500/30">
+                                <i class="fa-solid fa-unlock mr-1"></i>Unlock
+                            </button>
+                        ` : ''}
+
+                        ${balance === 0 && dev.status !== 'RELEASED' ? `
+                            <button onclick="releaseDeviceOwnership('${dev.id}')" class="px-3 py-1.5 rounded-lg gold-gradient text-black text-[11px] font-extrabold shadow">
+                                <i class="fa-solid fa-shield-check mr-1"></i>Release Phone & Remove FRP
+                            </button>
+                        ` : ''}
+
+                        <button onclick="previewInSimulator('${dev.id}')" class="ml-auto px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white text-[11px]">
+                            <i class="fa-solid fa-mobile-screen mr-1"></i>Phone View
+                        </button>
+                    </div>
+                `;
+                listEl.appendChild(card);
+            });
+        };
+
+        // =========================================================================
+        // LOAN CREATION, PAYMENT, LOCK & RELEASE LOGIC (CLOUD SYNCED)
+        // =========================================================================
+        window.handleCreateLoan = async function (e) {
+            e.preventDefault();
+            const total = Number(document.getElementById('loanTotal').value);
+            const down = Number(document.getElementById('loanDown').value);
+            const months = Number(document.getElementById('loanMonths').value);
+            const brand = document.getElementById('loanDeviceBrand').value;
+            const rawModel = document.getElementById('loanDeviceModel').value.trim();
+
+            const newDev = {
+                id: "DEV-" + Math.floor(100 + Math.random() * 900),
+                createdAt: Date.now(),
+                customerName: document.getElementById('loanCustName').value.trim(),
+                customerNic: document.getElementById('loanCustNic').value.trim(),
+                customerPhone: document.getElementById('loanCustPhone').value.trim(),
+                guarantor: {
+                    name: document.getElementById('guarantorName').value.trim(),
+                    nic: document.getElementById('guarantorNic').value.trim(),
+                    phone: document.getElementById('guarantorPhone').value.trim(),
+                    address: document.getElementById('guarantorAddress').value.trim()
+                },
+                brand: brand,
+                model: rawModel.toLowerCase().includes(brand.split(' ')[0].toLowerCase()) ? rawModel : `${brand.split(' ')[0]} ${rawModel}`,
+                imei: document.getElementById('loanImei').value.trim(),
+                totalAmount: total,
+                paidAmount: down,
+                months: months,
+                paidInstallments: down > 0 ? 1 : 0,
+                nextDueDate: "2027-01-14",
+                status: "ACTIVE",
+                lockReason: "",
+                offlineHours: 0,
+                isOnline: true,
+                lat: 6.9271 + (Math.random() - 0.5) * 0.08,
+                lng: 79.8612 + (Math.random() - 0.5) * 0.08,
+                locationName: "Registered Shop Zone"
+            };
+
+            devices.unshift(newDev);
+            closeModal('createLoanModal');
+            e.target.reset();
+            renderDashboard();
+            selectDeviceForMap(newDev.id);
+            await persistDeviceToCloud(newDev);
+            showToast(`Loan & Guarantor synced to Cloud for ${newDev.customerName}!`, 'success');
+        };
+
+        window.openPaymentModal = function (id) {
+            const dev = devices.find(d => d.id === id);
+            if (!dev) return;
+            const balance = Math.max(0, dev.totalAmount - dev.paidAmount);
+            const suggestedEmi = Math.min(balance, Math.round(dev.totalAmount / dev.months));
+
+            document.getElementById('payDeviceId').value = dev.id;
+            document.getElementById('payAmountInput').value = suggestedEmi;
+            document.getElementById('payModalInfo').innerHTML = `
+                <div class="flex justify-between"><span class="text-zinc-400">Customer:</span><b class="text-white">${dev.customerName}</b></div>
+                <div class="flex justify-between"><span class="text-zinc-400">Device:</span><span class="text-zinc-200">${dev.model}</span></div>
+                <div class="flex justify-between"><span class="text-zinc-400">Current Balance:</span><b class="text-gold-400">LKR ${balance.toLocaleString()}</b></div>
+            `;
+            openModal('paymentModal');
+        };
+
+        window.handleRecordPayment = async function (e) {
+            e.preventDefault();
+            const id = document.getElementById('payDeviceId').value;
+            const amount = Number(document.getElementById('payAmountInput').value);
+            const dev = devices.find(d => d.id === id);
+            if (!dev) return;
+
+            dev.paidAmount = Math.min(dev.totalAmount, dev.paidAmount + amount);
+            dev.paidInstallments += 1;
+
+            if (dev.status === 'LOCKED') {
+                if (dev.isOnline) {
+                    dev.status = 'ACTIVE';
+                    dev.lockReason = '';
+                    dev.offlineHours = 0;
+                    showToast(`Payment synced! ${dev.customerName}'s phone automatically UNLOCKED.`, 'success');
+                } else {
+                    showToast(`Payment synced! Device will auto-unlock the instant it connects to the internet.`, 'gold');
+                }
+            } else {
+                showToast(`LKR ${amount.toLocaleString()} installment synced to Cloud for ${dev.customerName}.`, 'success');
+            }
+
+            closeModal('paymentModal');
+            renderDashboard();
+            syncSimulatorDevice();
+            await persistDeviceToCloud(dev);
+        };
+
+        window.toggleDeviceLock = async function (id, newStatus) {
+            const dev = devices.find(d => d.id === id);
+            if (!dev) return;
+            dev.status = newStatus;
+            dev.lockReason = newStatus === 'LOCKED' ? 'Manually locked by Admin due to overdue payment.' : '';
+            if (newStatus === 'ACTIVE') dev.offlineHours = 0;
+
+            renderDashboard();
+            syncSimulatorDevice();
+            await persistDeviceToCloud(dev);
+            showToast(
+                newStatus === 'LOCKED'
+                    ? `CLOUD LOCK COMMAND SENT: ${dev.model} restricted to Kiosk Lock Screen.`
+                    : `CLOUD UNLOCK COMMAND SENT: ${dev.model} restored to normal mode.`,
+                newStatus === 'LOCKED' ? 'danger' : 'success'
+            );
+        };
+
+        window.releaseDeviceOwnership = async function (id) {
+            const dev = devices.find(d => d.id === id);
+            if (!dev) return;
+            dev.status = 'RELEASED';
+            dev.lockReason = '';
+            renderDashboard();
+            syncSimulatorDevice();
+            await persistDeviceToCloud(dev);
+            showToast(`Full ownership released! Device Owner MDM & Shop FRP removed from ${dev.model}.`, 'success');
+        };
+
+        window.simulateOfflineCheck = async function () {
+            let triggered = 0;
+            for (const dev of devices) {
+                if (dev.status === 'ACTIVE' && dev.offlineHours >= 48) {
+                    dev.status = 'LOCKED';
+                    dev.lockReason = 'Auto-Locked: Offline for more than 48 hours.';
+                    triggered++;
+                    await persistDeviceToCloud(dev);
+                }
+            }
+            renderDashboard();
+            showToast(
+                triggered > 0
+                    ? `48h Watchdog locked ${triggered} offline device(s).`
+                    : `48h Watchdog Scan Complete: All active devices are within online window.`,
+                triggered > 0 ? 'danger' : 'gold'
+            );
+        };
+
+        // =========================================================================
+        // CUSTOMER PHONE APP SIMULATOR LOGIC
+        // =========================================================================
+        window.previewInSimulator = function (id) {
+            switchMainView('client-sim');
+            document.getElementById('simDeviceSelect').value = id;
+            syncSimulatorDevice();
+        };
+
+        function populateSimulatorDropdown() {
+            const sel = document.getElementById('simDeviceSelect');
+            if (!sel) return;
+            const current = sel.value;
+            sel.innerHTML = devices.map(d => `<option value="${d.id}">${d.customerName} — ${d.model} (${d.status})</option>`).join('');
+            if (current && devices.some(d => d.id === current)) {
+                sel.value = current;
+            }
+        }
+
+        window.syncSimulatorDevice = function () {
+            const id = document.getElementById('simDeviceSelect')?.value || devices[0]?.id;
+            const dev = devices.find(d => d.id === id);
+            if (!dev) return;
+
+            const balance = Math.max(0, dev.totalAmount - dev.paidAmount);
+            const emi = Math.round(dev.totalAmount / dev.months);
+            const pct = Math.min(100, Math.round((dev.paidAmount / dev.totalAmount) * 100));
+
+            const netBadge = document.getElementById('phone-net-badge');
+            netBadge.innerHTML = dev.isOnline
+                ? `<i class="fa-solid fa-signal"></i> 5G`
+                : `<span class="text-rose-400"><i class="fa-solid fa-plane"></i> OFFLINE (${dev.offlineHours}h)</span>`;
+
+            const waText = encodeURIComponent(`Hello ${shopConfig.name}, I am ${dev.customerName} (IMEI: ${dev.imei}). I would like to check/pay my installment balance of LKR ${balance.toLocaleString()}.`);
+            const waUrl = `https://wa.me/${shopConfig.whatsapp}?text=${waText}`;
+
+            document.getElementById('sim-cust-name').innerText = dev.customerName;
+            document.getElementById('sim-device-model').innerText = `${dev.model} • IMEI: ${dev.imei}`;
+            document.getElementById('sim-balance').innerText = `LKR ${balance.toLocaleString()}`;
+            document.getElementById('sim-installment-count').innerText = `${dev.paidInstallments} / ${dev.months} Paid`;
+            document.getElementById('sim-next-due').innerText = dev.nextDueDate;
+            document.getElementById('sim-emi-amt').innerText = `LKR ${emi.toLocaleString()}`;
+            document.getElementById('sim-progress-pct').innerText = `${pct}%`;
+            document.getElementById('sim-progress-bar').style.width = `${pct}%`;
+            document.getElementById('sim-paid-amt').innerText = `LKR ${dev.paidAmount.toLocaleString()}`;
+            document.getElementById('sim-total-amt').innerText = `LKR ${dev.totalAmount.toLocaleString()}`;
+            document.getElementById('sim-shop-phone').innerText = shopConfig.phone;
+            document.getElementById('sim-whatsapp-btn').href = waUrl;
+
+            const pill = document.getElementById('sim-status-pill');
+            pill.innerText = dev.status;
+            pill.className = dev.status === 'RELEASED'
+                ? "px-2.5 py-1 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30"
+                : "px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+
+            document.getElementById('lock-cust-name').innerText = dev.customerName;
+            document.getElementById('lock-balance').innerText = `LKR ${balance.toLocaleString()}`;
+            document.getElementById('lock-emi').innerText = `LKR ${emi.toLocaleString()}`;
+            document.getElementById('lock-reason-text').innerText = dev.lockReason || "Device locked due to overdue installment or 48h offline limit.";
+            document.getElementById('lock-shop-phone').innerText = shopConfig.phone;
+            document.getElementById('lock-call-btn').href = `tel:${shopConfig.phone.replace(/\s+/g, '')}`;
+            document.getElementById('lock-whatsapp-btn').href = waUrl;
+
+            if (dev.status === 'LOCKED') {
+                document.getElementById('phone-unlocked-view').classList.add('hidden');
+                document.getElementById('phone-locked-view').classList.remove('hidden');
+            } else {
+                document.getElementById('phone-locked-view').classList.add('hidden');
+                document.getElementById('phone-unlocked-view').classList.remove('hidden');
+            }
+        };
+
+        window.simGoOffline49Hours = async function () {
+            const id = document.getElementById('simDeviceSelect').value;
+            const dev = devices.find(d => d.id === id);
+            if (!dev || dev.status === 'RELEASED') return;
+
+            dev.isOnline = false;
+            dev.offlineHours = 49;
+            dev.status = 'LOCKED';
+            dev.lockReason = 'Auto-Locked: Phone remained offline for 49 hours (>48h policy).';
+
+            populateSimulatorDropdown();
+            document.getElementById('simDeviceSelect').value = id;
+            syncSimulatorDevice();
+            renderDashboard();
+            await persistDeviceToCloud(dev);
+            showToast(`48h Offline Timer Triggered! ${dev.model} locked itself offline.`, 'danger');
+        };
+
+        window.simReconnectOnline = async function () {
+            const id = document.getElementById('simDeviceSelect').value;
+            const dev = devices.find(d => d.id === id);
+            if (!dev) return;
+
+            dev.isOnline = true;
+            dev.offlineHours = 0;
+
+            const isOverdue = new Date(dev.nextDueDate) < new Date("2026-12-14") && dev.paidAmount < dev.totalAmount;
+            if (dev.status === 'LOCKED' && !isOverdue) {
+                dev.status = 'ACTIVE';
+                dev.lockReason = '';
+                showToast(`Online sync complete! Payment verified — phone automatically UNLOCKED.`, 'success');
+            } else if (dev.status === 'LOCKED' && isOverdue) {
+                dev.lockReason = 'Online sync verified: Installment payment is still overdue.';
+                showToast(`Phone is online, but payment is still overdue. Remains LOCKED.`, 'danger');
+            } else {
+                showToast(`Device synced online. Timer reset to 0h.`, 'gold');
+            }
+
+            populateSimulatorDropdown();
+            document.getElementById('simDeviceSelect').value = id;
+            syncSimulatorDevice();
+            renderDashboard();
+            await persistDeviceToCloud(dev);
+        };
+
+        window.simAttemptFactoryReset = function () {
+            showToast(`HARD BLOCKED BY DEVICE OWNER: Factory Reset, Recovery Wipe, USB Debugging & PC MTP Connection are locked until full payment is released!`, 'danger');
+        };
+
+        // =========================================================================
+        // SETTINGS & CLIPBOARD HELPERS
+        // =========================================================================
+        window.saveShopSettings = async function (e) {
+            e.preventDefault();
+            const newUser = document.getElementById('setAdminUser').value.trim();
+            const newPass = document.getElementById('setAdminPass').value;
+
+            if (newUser && newPass) {
+                adminCredentials.username = newUser;
+                adminCredentials.password = newPass;
+            }
+
+            shopConfig.name = document.getElementById('setShopName').value.trim();
+            shopConfig.phone = document.getElementById('setShopPhone').value.trim();
+            shopConfig.whatsapp = document.getElementById('setWhatsapp').value.trim();
+            shopConfig.frpEmail = document.getElementById('setFrpEmail').value.trim();
+
+            const rawFbJson = document.getElementById('setFirebaseJson').value.trim();
+            if (rawFbJson) {
+                try {
+                    const parsedConfig = JSON.parse(rawFbJson);
+                    await initFirebaseCloud(parsedConfig);
+                } catch (err) {
+                    showToast("Invalid Firebase JSON format!", "danger");
+                    return;
+                }
+            }
+
+            document.getElementById('policy-frp-email').innerText = shopConfig.frpEmail;
+            closeModal('settingsModal');
+            syncSimulatorDevice();
+            await persistSettingsToCloud();
+            showToast(`Admin Credentials, Shop Hotline & Cloud Settings saved!`, 'success');
+        };
+
+        window.copyCode = function (elementId) {
+            const text = document.getElementById(elementId).innerText;
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Copied to clipboard!', 'gold');
+        };
+    </script>
+</body>
+</html>
